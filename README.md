@@ -37,8 +37,8 @@ resources, systems, GUI controls, and keyboard events once; `main()` starts
 the continuous `appLoop()`.
 
 For the canonical section layout and lifecycle, see the
-[Chapter 2a lesson template](https://github.com/SckorpioGraphics/sckorpio-graphics-webgl/blob/main/chapters/chapter02/chapter2a.js).
-The [Chapter 3a lesson](https://github.com/SckorpioGraphics/sckorpio-graphics-webgl/blob/main/chapters/chapter03/chapter3a.js)
+[Chapter 2a lesson template](https://github.com/SckorpioGraphics/sckorpio-graphics-webgl/blob/main/chapters_legacy/chapter02/chapter2a.js).
+The [Chapter 3a lesson](https://github.com/SckorpioGraphics/sckorpio-graphics-webgl/blob/main/chapters_legacy/chapter03/chapter3a.js)
 is a concise example of applying that organization to a graphics lesson.
 
 See the [series overview](Documentation/series_index.txt) and
@@ -51,7 +51,7 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000>. The page loads
-`chapters/chapter11/chapter11o.js` by default. Change the module path in
+`chapters_legacy/chapter11/chapter11o.js` by default. Change the module path in
 `index.html` to select another lesson. Lil GUI and gl-matrix are loaded from
 CDNs in `index.html`. Texture assets for the lessons are included under their
 chapter directories.
