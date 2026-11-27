@@ -549,12 +549,13 @@ class Clock {
     pause() {
         // Already paused? Do nothing.
         if (!this.isPlaying) return;
-        // Preserve the elapsed time
-        this.previousElapsedTime = this.elapsedTime;
         // Pause
         this.isPlaying = false;
         // Reset startTime
         this.startTime = 0;
+        this.deltaTime = 0;
+        // Preserve the elapsed time
+        this.previousElapsedTime = this.elapsedTime;
     }
 
     reset() {
