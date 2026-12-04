@@ -1,8 +1,8 @@
 /* #############################################################
-   Chapter 1d: Restricting physics System when clock is stopped
+   Chapter 1d: Reset the GUI value also
 
    Topics:
-   - Restrict Phsyics System when clock is stopped
+   - Reset GUI values on reset buttom
    #############################################################
 */
 
@@ -272,9 +272,11 @@ class Transform {
     }
 
     reset() {
-        this.translation = [...this.initialTranslation];
+        this.translation[0] = this.initialTranslation[0];
+        this.translation[1] = this.initialTranslation[1];
         this.rotation = this.initialRotation;
-        this.scale = [...this.initialScale];
+        this.scale[0] = this.initialScale[0];
+        this.scale[1] = this.initialScale[1];
     }
 
     updateModelMatrix() {
@@ -637,6 +639,7 @@ class GUI {
             reset: () => {
                 this.clock.reset();
                 this.physicsSystem.reset();
+                this.onResetGUI();
             }
         }, "reset");
 
@@ -661,6 +664,12 @@ class GUI {
 
     onUpdateGUI() {
         
+    }
+
+    onResetGUI() {
+        this.gui.controllersRecursive().forEach(controller => {
+            controller.updateDisplay();
+        });
     }
 }
 
@@ -1306,9 +1315,7 @@ class App {
         // Clock
         this.clock.update(timeStamp);
         // Physics System
-        if(this.clock.isPlaying){
-            this.physicsSystem.update(this.clock.deltaTime);
-        }
+        this.physicsSystem.update(this.clock.deltaTime);
         // Render System
         this.renderSystem.update();
         this.renderSystem.render();

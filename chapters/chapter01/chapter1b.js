@@ -276,9 +276,11 @@ class Transform {
     reset() {
         console.log("Reset Transform called...");
         console.log(this.translation);
-        this.translation = [...this.initialTranslation];
+        this.translation[0] = this.initialTranslation[0];
+        this.translation[1] = this.initialTranslation[1];
         this.rotation = this.initialRotation;
-        this.scale = [...this.initialScale];
+        this.scale[0] = this.initialScale[0];
+        this.scale[1] = this.initialScale[1];
         console.log("Reset set to initial values...");
         console.log(this.translation);
     }
@@ -659,15 +661,6 @@ class GUI {
         squareTransformFolder.add(square.transform, "rotation", 0, 360).name("rotation");
         squareTransformFolder.add(square.transform.scale, 0, -5, 5).name("scaleX");
         squareTransformFolder.add(square.transform.scale, 1, -5, 5).name("scaleY");
-
-        const rectangle = this.renderSystem.getMeshObject("rectangle");
-        const rectangleFolder = this.gui.addFolder("Rectangle");
-        const rectangleTransformFolder = rectangleFolder.addFolder("Transform");
-        rectangleTransformFolder.add(rectangle.transform.translation, 0, -1000, 1000).name("translationX");
-        rectangleTransformFolder.add(rectangle.transform.translation, 1, -1000, 1000).name("translationY");
-        rectangleTransformFolder.add(rectangle.transform, "rotation", 0, 360).name("rotation");
-        rectangleTransformFolder.add(rectangle.transform.scale, 0, -5, 5).name("scaleX");
-        rectangleTransformFolder.add(rectangle.transform.scale, 1, -5, 5).name("scaleY");
     }
 
     onUpdateGUI() {

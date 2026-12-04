@@ -272,9 +272,11 @@ class Transform {
     }
 
     reset() {
-        this.translation = [...this.initialTranslation];
+        this.translation[0] = this.initialTranslation[0];
+        this.translation[1] = this.initialTranslation[1];
         this.rotation = this.initialRotation;
-        this.scale = [...this.initialScale];
+        this.scale[0] = this.initialScale[0];
+        this.scale[1] = this.initialScale[1];
     }
 
     updateModelMatrix() {
