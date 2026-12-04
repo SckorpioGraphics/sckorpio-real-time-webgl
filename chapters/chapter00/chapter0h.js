@@ -1196,11 +1196,13 @@ class App {
         // Experiment
         if(this.clock.isPlaying){
             const square = this.renderSystem.getMeshObject('square');
-            square.transform.translation[0] = 100 * this.clock.elapsedTime;
-            square.transform.rotation = 10 * this.clock.elapsedTime;
-
-            //square.transform.translation[1] = 100 + Math.abs(100 * Math.sin(this.clock.elapsedTime));
-            //square.transform.rotation = 10 * Math.cos(this.clock.elapsedTime);
+            // Linear Motion
+            //square.transform.translation[0] = 100 * this.clock.elapsedTime;
+            //square.transform.rotation = 10 * this.clock.elapsedTime;
+            
+            // Harmonic motion
+            square.transform.translation[1] = 100 + Math.abs(50 * Math.sin(10 * this.clock.elapsedTime));
+            square.transform.rotation = 10 * Math.cos(this.clock.elapsedTime);
         }
 
         this.renderSystem.update();
