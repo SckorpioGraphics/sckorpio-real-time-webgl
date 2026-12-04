@@ -1007,11 +1007,11 @@ class App {
     createTextures() {
         // Textures
         const sckorpioTexture = new Texture({
-            filePath: "chapters/chapter00/assets/sckorpio_Texture_Transparent.png"
+            filePath: "chapters/chapter01/assets/sckorpio_Texture_Transparent.png"
         });
 
         const titleTexture = new Texture({
-            filePath: "chapters/chapter00/assets/title_Texture_Transparent.png"
+            filePath: "chapters/chapter01/assets/title_Texture_Transparent.png"
         });
 
         // Add to RenderSystem
