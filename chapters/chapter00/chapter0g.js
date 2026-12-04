@@ -116,6 +116,74 @@ class Shader {
 }
 
 // =============================================================
+// TEXTURE
+// =============================================================
+class Texture {
+    constructor(options) {
+        this.filePath = options.filePath;
+        this.handle = null;
+        this.image = null;
+        this.loaded = false;
+    }
+
+    bind(gl, textureUnit = 0) {
+        gl.activeTexture(gl.TEXTURE0 + textureUnit);
+        gl.bindTexture(gl.TEXTURE_2D, this.handle);
+    }
+
+    init(gl) {
+        this.handle = gl.createTexture();
+
+        gl.bindTexture(gl.TEXTURE_2D, this.handle);
+
+        // Temporary cyan pixel while the image loads.
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            1,
+            1,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            new Uint8Array([82, 161, 171, 255])
+        );
+
+        // No mipmaps yet.
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+
+        this.image = new Image();
+
+        this.image.onload = () => {
+            gl.bindTexture(gl.TEXTURE_2D, this.handle);
+
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+            gl.texImage2D(
+                gl.TEXTURE_2D,
+                0,
+                gl.RGBA,
+                gl.RGBA,
+                gl.UNSIGNED_BYTE,
+                this.image
+            );
+
+            this.loaded = true;
+            console.log("Texture loaded:", this.filePath);
+        };
+
+        this.image.onerror = () => {
+            console.error(
+                "Could not load texture image:",
+                this.imagePath
+            );
+        };
+
+        this.image.src = this.filePath;
+    }
+}
+
+// =============================================================
 // CAMERA
 // =============================================================
 class Camera {
@@ -224,6 +292,7 @@ class MeshObject {
 
         // GPU Data
         this.shader = options.shader;
+        this.texture = options.texture;
         this.drawMode = options.drawMode || "TRIANGLES";
         this.drawCount = options.drawCount || 0;
         this.drawOffset = options.drawOffset || 0;
@@ -285,13 +354,23 @@ class MeshObject {
         }
     }
 
+    setupTexture(gl) {
+        if (!this.texture) return;
+
+        this.texture.bind(gl, 0);
+        this.shader.setUniform(gl, "texture", 0);
+    }
+
     draw(gl) {
         // Update Model Matrix
         this.transform.updateModelMatrix();
         // Setup shader and uniforms
         this.setupShader(gl);
-
+        // Bind Texture
+        this.setupTexture(gl);
+        // Vertex Array
         gl.bindVertexArray(this.vao);
+        // Draw Call
         if(this.indexData) {
             gl.drawElements(this.drawMode, this.drawCount, this.drawType, this.drawOffset);
         }  
@@ -310,6 +389,7 @@ class RenderSystem {
         this.gl = null;
         this.clearColor = [];
         this.shaders = {};
+        this.textures = {};
         this.meshObjects = {};
         this.camera = new Camera();
         this.commonUniforms = {
@@ -350,6 +430,14 @@ class RenderSystem {
         return this.shaders[name];
     }
 
+    addTexture(name, texture) {
+        this.textures[name] = texture;
+    }
+
+    getTexture(name) {
+        return this.textures[name];
+    }
+
     addMeshObject(name, meshObject) {
         this.meshObjects[name] = meshObject;
     }
@@ -366,14 +454,17 @@ class RenderSystem {
         // webgl
         this.initWebgl();
         const gl = this.gl;
-
         // Blending
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-
+        
         // shaders
         for(const shader of Object.values(this.shaders)) {
             shader.init(gl);
+        }
+        // textures
+        for(const texture of Object.values(this.textures)) {
+            texture.init(gl);
         }
         // meshes
         for(const meshObject of Object.values(this.meshObjects)) {
@@ -446,6 +537,15 @@ class GUI {
     }
 
     createGUIFolder() {
+        const square = this.renderSystem.getMeshObject("square");
+        const squareFolder = this.gui.addFolder("Square");
+        const squareTransformFolder = squareFolder.addFolder("Transform");
+        squareTransformFolder.add(square.transform.translation, 0, -1000, 1000).name("translationX");
+        squareTransformFolder.add(square.transform.translation, 1, -1000, 1000).name("translationY");
+        squareTransformFolder.add(square.transform, "rotation", 0, 360).name("rotation");
+        squareTransformFolder.add(square.transform.scale, 0, -5, 5).name("scaleX");
+        squareTransformFolder.add(square.transform.scale, 1, -5, 5).name("scaleY");
+
         const rectangle = this.renderSystem.getMeshObject("rectangle");
         const rectangleFolder = this.gui.addFolder("Rectangle");
         const rectangleTransformFolder = rectangleFolder.addFolder("Transform");
@@ -642,6 +742,7 @@ class App {
         this.clock = new Clock();
         this.renderSystem = new RenderSystem();
         this.createShaders();
+        this.createTextures();
         this.createBaseScene();
         this.createScene();
         this.renderSystem.init();
@@ -715,8 +816,92 @@ class App {
             },
 
         });
+
+        const textureShader = new Shader({
+            vertexShaderSource: `#version 300 es
+                in vec2 a_position;
+                in vec2 a_texCoord;
+
+                uniform mat3 u_modelMatrix;
+                uniform mat3 u_viewMatrix;
+                uniform mat3 u_projectionMatrix;
+
+                out vec2 v_texCoord;
+
+                void main() {
+                    v_texCoord = a_texCoord;
+                    vec3 modelPosition = u_modelMatrix * vec3(a_position, 1.0);
+                    vec3 viewPosition = u_viewMatrix * modelPosition;
+                    vec3 clipPosition = u_projectionMatrix * viewPosition;
+                    gl_Position = vec4(clipPosition.xy, 0.0, 1.0);
+                }
+            `,
+            fragmentShaderSource: `#version 300 es
+                precision mediump float;
+
+                uniform sampler2D u_texture;
+                in vec2 v_texCoord;
+                out vec4 out_color;
+
+                void main() {
+                    out_color = texture(u_texture, v_texCoord);
+                }
+            `,
+            attributes: { 
+                position: {
+                    variable: "a_position",
+                    type: "vec2",
+                    location: null
+                },
+                texCoord: {
+                    variable: "a_texCoord",
+                    type: "vec2",
+                    location: null
+                },
+            },
+            uniforms: { 
+                projectionMatrix: {
+                    variable: "u_projectionMatrix",
+                    type: "mat3",
+                    location: null
+                },
+                viewMatrix: {
+                    variable: "u_viewMatrix",
+                    type: "mat3",
+                    location: null
+                },
+                modelMatrix: {
+                    variable: "u_modelMatrix",
+                    type: "mat3",
+                    location: null
+                },
+                texture: {
+                    variable: "u_texture",
+                    type: "sampler2D",
+                    location: null
+                }
+            },
+
+        });
+
         // Add to RenderSystem
         this.renderSystem.addShader("basicShader",basicShader);
+        this.renderSystem.addShader("textureShader",textureShader);
+    }
+
+    createTextures() {
+        // Textures
+        const sckorpioTexture = new Texture({
+            filePath: "chapters/chapter00/assets/sckorpio_Texture_Transparent.png"
+        });
+
+        const titleTexture = new Texture({
+            filePath: "chapters/chapter00/assets/title_Texture_Transparent.png"
+        });
+
+        // Add to RenderSystem
+        this.renderSystem.addTexture("sckorpioTexture",sckorpioTexture);
+        this.renderSystem.addTexture("titleTexture",titleTexture);
     }
 
     createGrid() {
@@ -879,24 +1064,26 @@ class App {
 
     createScene() {
         // Meshes
-        const rectangle = new MeshObject({
-            shader: this.renderSystem.getShader("basicShader"),
+        const square = new MeshObject({
+            shader: this.renderSystem.getShader("textureShader"),
+            texture: this.renderSystem.getTexture("sckorpioTexture"),
 
             // CPU DATA
             vertexData: new Float32Array([
                 /*
                     v3--------v2
-                    | \        |
-                    |   \      |
-                    |     \    |
-                    |       \  |
+                    |       / |
+                    |     /   |
+                    |   /     |
+                    | /       |
                     v0________v1
                 */
                 
-                -200, -100,
-                200, -100,
-                200, 100,
-                -200, 100
+                // Position    // UV
+                -100, -100,     0, 0,
+                100,  -100,     1, 0,
+                100,   100,     1, 1,
+                -100,  100,     0, 1,
             ]),
 
             indexData: new Uint16Array([
@@ -910,19 +1097,87 @@ class App {
                     size: 2,
                     type: "FLOAT",
                     normalized: false,
-                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
+                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
                     offset: 0 * Float32Array.BYTES_PER_ELEMENT
+                },
+                {
+                    attribute: "texCoord",
+                    size: 2,
+                    type: "FLOAT",
+                    normalized: false,
+                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
+                    offset: 2 * Float32Array.BYTES_PER_ELEMENT
                 }
             ],
 
             transform: {
-                translation: [500, 300],
+                translation: [100, 100],
                 rotation: 0,
                 scale: [1.0, 1.0]
             },
 
             uniforms: {
-                color: [0.39, 0.33, 0.58, 0.9] // Sckorpio Purple
+                color: [0.39, 0.33, 0.58, 1.0] // Sckorpio Purple
+            },
+
+            drawMode: "TRIANGLES",
+            drawType: "UNSIGNED_SHORT"
+        });
+
+        const rectangle = new MeshObject({
+            shader: this.renderSystem.getShader("textureShader"),
+            texture: this.renderSystem.getTexture("titleTexture"),
+
+            // CPU DATA
+            vertexData: new Float32Array([
+                /*
+                    v3--------v2
+                    |       / |
+                    |     /   |
+                    |   /     |
+                    | /       |
+                    v0________v1
+                */
+                
+                // Position    // UV
+                -300, -100,     0, 0,
+                300,  -100,     1, 0,
+                300,   100,     1, 1,
+                -300,  100,     0, 1,
+            ]),
+
+            indexData: new Uint16Array([
+                0, 1, 2,
+                0, 2, 3
+            ]),
+
+            vertexBufferLayout: [
+                {
+                    attribute: "position",
+                    size: 2,
+                    type: "FLOAT",
+                    normalized: false,
+                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
+                    offset: 0 * Float32Array.BYTES_PER_ELEMENT
+                },
+                {
+                    attribute: "texCoord",
+                    size: 2,
+                    type: "FLOAT",
+                    normalized: false,
+                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
+                    offset: 2 * Float32Array.BYTES_PER_ELEMENT
+                }
+            ],
+
+            transform: {
+                translation: [500, 100],
+                rotation: 0,
+                scale: [1.0, 1.0]
+            },
+
+            uniforms: {
+                color: [0.39, 0.33, 0.58, 1.0] // Sckorpio Purple
             },
 
             drawMode: "TRIANGLES",
@@ -930,6 +1185,7 @@ class App {
         });
 
         // Add to RenderSystem
+        this.renderSystem.addMeshObject("square",square);
         this.renderSystem.addMeshObject("rectangle",rectangle);
     }
     
