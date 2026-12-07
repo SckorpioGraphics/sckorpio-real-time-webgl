@@ -257,14 +257,24 @@ class Camera {
 class Transform {
     constructor(options = {}) {
         // TRS
-        this.translation = options.translation ?? [0, 0];
-        this.rotation = options.rotation ?? 0;
-        this.scale = options.scale ?? [1.0, 1.0];
+        this.translation = {
+            x: options.translation?.x ?? 0,
+            y: options.translation?.y ?? 0
+        };
 
-        // initial TRS
-        this.initialTranslation = [...this.translation];
-        this.initialRotation = this.rotation;
-        this.initialScale = [...this.scale];
+        this.rotation = {
+            angle: options.rotation?.angle ?? 0
+        };
+
+        this.scale = {
+            x: options.scale?.x ?? 1.0,
+            y: options.scale?.y ?? 1.0
+        };
+
+        // Initial TRS
+        this.initialTranslation = { ...this.translation };
+        this.initialRotation = { ...this.rotation };
+        this.initialScale = { ...this.scale };
 
         // Model
         this.modelMatrix = mat3.create();
@@ -272,18 +282,17 @@ class Transform {
     }
 
     reset() {
-        this.translation[0] = this.initialTranslation[0];
-        this.translation[1] = this.initialTranslation[1];
-        this.rotation = this.initialRotation;
-        this.scale[0] = this.initialScale[0];
-        this.scale[1] = this.initialScale[1];
+        Object.assign(this.translation, this.initialTranslation);
+        Object.assign(this.rotation, this.initialRotation);
+        Object.assign(this.scale, this.initialScale);
+        this.updateModelMatrix();
     }
 
     updateModelMatrix() {
         const matrix = mat3.create();
-        mat3.translate(matrix, matrix, [this.translation[0], this.translation[1]]);
-        mat3.rotate(matrix, matrix, this.rotation * Math.PI / 180);
-        mat3.scale(matrix, matrix, [this.scale[0], this.scale[1]]);
+        mat3.translate(matrix, matrix, [this.translation.x,this.translation.y]);
+        mat3.rotate(matrix, matrix, this.rotation.angle * Math.PI / 180);
+        mat3.scale(matrix, matrix, [this.scale.x, this.scale.y]);
         this.modelMatrix = matrix;
     }
 }
@@ -560,7 +569,7 @@ class PhysicsObject {
         const dx = this.speed * deltaTime;
 
         for (const mesh of this.meshObjects) {
-            mesh.transform.translation[0] += dx;
+            mesh.transform.translation.x += dx;
         }
     }
 
@@ -650,11 +659,11 @@ class GUI {
         const square = this.renderSystem.getMeshObject("square");
         const squareFolder = this.gui.addFolder("Sckorpio");
         const squareTransformFolder = squareFolder.addFolder("Transform");
-        squareTransformFolder.add(square.transform.translation, 0, -1000, 1000).name("translationX");
-        squareTransformFolder.add(square.transform.translation, 1, -1000, 1000).name("translationY");
-        squareTransformFolder.add(square.transform, "rotation", 0, 360).name("rotation");
-        squareTransformFolder.add(square.transform.scale, 0, -5, 5).name("scaleX");
-        squareTransformFolder.add(square.transform.scale, 1, -5, 5).name("scaleY");
+        squareTransformFolder.add(square.transform.translation, "x", -1000, 1000).name("translationX");
+        squareTransformFolder.add(square.transform.translation, "y", -1000, 1000).name("translationY");
+        squareTransformFolder.add(square.transform.rotation, "angle", 0, 360).name("rotation");
+        squareTransformFolder.add(square.transform.scale, "x", -5, 5).name("scaleX");
+        squareTransformFolder.add(square.transform.scale, "y", -5, 5).name("scaleY");
 
         const squarePhysics = this.physicsSystem.getPhysicsObject("squarePhysics");
         const squarePhysicsFolder = this.gui.addFolder("Sckorpio Physics");
@@ -1219,9 +1228,9 @@ class App {
             ],
 
             transform: {
-                translation: [100, 100],
-                rotation: 0,
-                scale: [1.0, 1.0]
+                translation: {x: 100, y: 100},
+                rotation: {angle: 0},
+                scale: {x: 1.0, y: 1.0}
             },
 
             uniforms: {
@@ -1279,9 +1288,9 @@ class App {
             ],
 
             transform: {
-                translation: [500, 100],
-                rotation: 0,
-                scale: [1.0, 1.0]
+                translation: {x: 500, y: 100},
+                rotation: {angle: 0},
+                scale: {x: 1.0, y: 1.0}
             },
 
             uniforms: {
