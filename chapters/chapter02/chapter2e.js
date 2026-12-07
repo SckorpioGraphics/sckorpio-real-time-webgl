@@ -257,14 +257,24 @@ class Camera {
 class Transform {
     constructor(options = {}) {
         // TRS
-        this.translation = options.translation ?? [0, 0];
-        this.rotation = options.rotation ?? 0;
-        this.scale = options.scale ?? [1.0, 1.0];
+        this.translation = {
+            x: options.translation?.x ?? 0,
+            y: options.translation?.y ?? 0
+        };
 
-        // initial TRS
-        this.initialTranslation = [...this.translation];
-        this.initialRotation = this.rotation;
-        this.initialScale = [...this.scale];
+        this.rotation = {
+            angle: options.rotation?.angle ?? 0
+        };
+
+        this.scale = {
+            x: options.scale?.x ?? 1.0,
+            y: options.scale?.y ?? 1.0
+        };
+
+        // Initial TRS
+        this.initialTranslation = { ...this.translation };
+        this.initialRotation = { ...this.rotation };
+        this.initialScale = { ...this.scale };
 
         // Model
         this.modelMatrix = mat3.create();
@@ -272,18 +282,17 @@ class Transform {
     }
 
     reset() {
-        this.translation[0] = this.initialTranslation[0];
-        this.translation[1] = this.initialTranslation[1];
-        this.rotation = this.initialRotation;
-        this.scale[0] = this.initialScale[0];
-        this.scale[1] = this.initialScale[1];
+        Object.assign(this.translation, this.initialTranslation);
+        Object.assign(this.rotation, this.initialRotation);
+        Object.assign(this.scale, this.initialScale);
+        this.updateModelMatrix();
     }
 
     updateModelMatrix() {
         const matrix = mat3.create();
-        mat3.translate(matrix, matrix, [this.translation[0], this.translation[1]]);
-        mat3.rotate(matrix, matrix, this.rotation * Math.PI / 180);
-        mat3.scale(matrix, matrix, [this.scale[0], this.scale[1]]);
+        mat3.translate(matrix, matrix, [this.translation.x,this.translation.y]);
+        mat3.rotate(matrix, matrix, this.rotation.angle * Math.PI / 180);
+        mat3.scale(matrix, matrix, [this.scale.x, this.scale.y]);
         this.modelMatrix = matrix;
     }
 }
@@ -539,18 +548,21 @@ class PhysicsObject {
         this.meshObjects = [];
 
         // current values
-        this.speed = options.speed ?? 0;
-        this.velocityAngle = options.velocityAngle ?? 0;
-        this.velocity = options.velocity ?? [0,0];
+        this.velocity = {
+            x: options.velocity?.x ?? 0,
+            y: options.velocity?.y ?? 0,
+            angle: options.velocity?.angle ?? 0,
+            magnitude: options.velocity?.magnitude ?? 0,
+            speed: options.velocity?.speed ?? 0,
+        };
+
         // initial values
-        this.initialSpeed = this.speed;
-        this.initialVelocityAngle = this.velocityAngle;
-        this.initialVelocity = [...this.velocity];
+        this.initialVelocity = {...this.velocity};
     }
 
     init() {
-        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
+        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
+        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
     }
 
     addMeshObject(meshObject) {
@@ -562,26 +574,22 @@ class PhysicsObject {
     }
 
     update(deltaTime) {
-        // velocity
-        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
-        // displacements
-        const dx = this.velocity[0] * deltaTime;
-        const dy = this.velocity[1] * deltaTime;
-        // apply to meshObjects
+        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
+        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
+
+        const dx = this.velocity.x * deltaTime;
+        const dy = this.velocity.y * deltaTime;
+
         for (const mesh of this.meshObjects) {
-            mesh.transform.translation[0] += dx;
-            mesh.transform.translation[1] += dy;
-            mesh.transform.rotation = this.velocityAngle;
+            mesh.transform.translation.x += dx;
+            mesh.transform.translation.y += dy;
+            mesh.transform.rotation.angle = this.velocity.angle;
         }
     }
 
     reset() {
         // reset to initial values
-        this.speed = this.initialSpeed;
-        this.velocityAngle = this.initialVelocityAngle;
-        this.velocity[0] = this.initialVelocity[0];
-        this.velocity[1] = this.initialVelocity[1];
+        Object.assign(this.velocity, this.initialVelocity);
 
         // reset meshes Transform
         for (const meshObject of this.meshObjects) {
@@ -666,17 +674,17 @@ class GUI {
         const arrowHead = this.renderSystem.getMeshObject("arrowHead");
         const arrowHeadFolder = this.gui.addFolder("ArrowHead");
         const arrowHeadTransformFolder = arrowHeadFolder.addFolder("Transform");
-        arrowHeadTransformFolder.add(arrowHead.transform.translation, 0, -1000, 1000).name("translationX");
-        arrowHeadTransformFolder.add(arrowHead.transform.translation, 1, -1000, 1000).name("translationY");
-        arrowHeadTransformFolder.add(arrowHead.transform, "rotation", 0, 360).name("rotation");
-        arrowHeadTransformFolder.add(arrowHead.transform.scale, 0, -5, 5).name("scaleX");
-        arrowHeadTransformFolder.add(arrowHead.transform.scale, 1, -5, 5).name("scaleY");
+        arrowHeadTransformFolder.add(arrowHead.transform.translation, "x", -1000, 1000).name("translationX");
+        arrowHeadTransformFolder.add(arrowHead.transform.translation, "y", -1000, 1000).name("translationY");
+        arrowHeadTransformFolder.add(arrowHead.transform.rotation, "angle", 0, 360).name("rotation");
+        arrowHeadTransformFolder.add(arrowHead.transform.scale, "x", -5, 5).name("scaleX");
+        arrowHeadTransformFolder.add(arrowHead.transform.scale, "y", -5, 5).name("scaleY");
 
         const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
         const arrowHeadPhysicsFolder = this.gui.addFolder("ArrowHead Physics");
-        arrowHeadPhysicsFolder.add(arrowHeadPhysics, "speed", 0 , 1000).name("Speed");
-        arrowHeadPhysicsFolder.add(arrowHeadPhysics, "velocityAngle", 0, 360).name("Direction Angle").onChange((value) => {
-            arrowHead.transform.rotation = value;
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "speed", 0 , 1000).name("Speed");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "angle", 0, 360).name("Velocity Angle").onChange((value) => {
+            arrowHead.transform.rotation.angle = value;
         });
     }
 
@@ -1224,9 +1232,9 @@ class App {
             ],
 
             transform: {
-                translation: [100, 100],
-                rotation: 0,
-                scale: [1.0, 1.0]
+                translation: {x: 100, y: 100},
+                rotation: {angle: 0},
+                scale: {x: 1.0, y: 1.0}
             },
 
             uniforms: {
@@ -1240,7 +1248,10 @@ class App {
 
         // PhysicsObjects
         const arrowHeadPhysics = new PhysicsObject({
-            speed: 100
+            velocity: {
+                speed: 100,
+                angle: 0
+            }
         });
         arrowHeadPhysics.addMeshObject(arrowHead);
         this.physicsSystem.addPhysicsObject("arrowHeadPhysics",arrowHeadPhysics);

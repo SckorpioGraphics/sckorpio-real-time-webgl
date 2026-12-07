@@ -258,14 +258,24 @@ class Camera {
 class Transform {
     constructor(options = {}) {
         // TRS
-        this.translation = options.translation ?? [0, 0];
-        this.rotation = options.rotation ?? 0;
-        this.scale = options.scale ?? [1.0, 1.0];
+        this.translation = {
+            x: options.translation?.x ?? 0,
+            y: options.translation?.y ?? 0
+        };
 
-        // initial TRS
-        this.initialTranslation = [...this.translation];
-        this.initialRotation = this.rotation;
-        this.initialScale = [...this.scale];
+        this.rotation = {
+            angle: options.rotation?.angle ?? 0
+        };
+
+        this.scale = {
+            x: options.scale?.x ?? 1.0,
+            y: options.scale?.y ?? 1.0
+        };
+
+        // Initial TRS
+        this.initialTranslation = { ...this.translation };
+        this.initialRotation = { ...this.rotation };
+        this.initialScale = { ...this.scale };
 
         // Model
         this.modelMatrix = mat3.create();
@@ -273,18 +283,17 @@ class Transform {
     }
 
     reset() {
-        this.translation[0] = this.initialTranslation[0];
-        this.translation[1] = this.initialTranslation[1];
-        this.rotation = this.initialRotation;
-        this.scale[0] = this.initialScale[0];
-        this.scale[1] = this.initialScale[1];
+        Object.assign(this.translation, this.initialTranslation);
+        Object.assign(this.rotation, this.initialRotation);
+        Object.assign(this.scale, this.initialScale);
+        this.updateModelMatrix();
     }
 
     updateModelMatrix() {
         const matrix = mat3.create();
-        mat3.translate(matrix, matrix, [this.translation[0], this.translation[1]]);
-        mat3.rotate(matrix, matrix, this.rotation * Math.PI / 180);
-        mat3.scale(matrix, matrix, [this.scale[0], this.scale[1]]);
+        mat3.translate(matrix, matrix, [this.translation.x,this.translation.y]);
+        mat3.rotate(matrix, matrix, this.rotation.angle * Math.PI / 180);
+        mat3.scale(matrix, matrix, [this.scale.x, this.scale.y]);
         this.modelMatrix = matrix;
     }
 }
@@ -539,24 +548,28 @@ class PhysicsObject {
         // mesh objects
         this.meshObjects = [];
 
-        // current values
-        this.speed = options.speed ?? 0;
-        this.velocityAngle = options.velocityAngle ?? 0;
-        this.velocity = options.velocity ?? [0,0];
-        // Control booleans
+        // state
         this.state = {
             angleUp: false,
             angleDown: false
         };
+
+        // current values
+        this.velocity = {
+            x: options.velocity?.x ?? 0,
+            y: options.velocity?.y ?? 0,
+            angle: options.velocity?.angle ?? 0,
+            magnitude: options.velocity?.magnitude ?? 0,
+            speed: options.velocity?.speed ?? 0,
+        };
+
         // initial values
-        this.initialSpeed = this.speed;
-        this.initialVelocityAngle = this.velocityAngle;
-        this.initialVelocity = [...this.velocity];
+        this.initialVelocity = {...this.velocity};
     }
 
     init() {
-        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
+        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
+        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
     }
 
     addMeshObject(meshObject) {
@@ -569,28 +582,25 @@ class PhysicsObject {
 
     update(deltaTime) {
         // key controls
-        if(this.state.angleUp) this.velocityAngle += 1.0;
-        if(this.state.angleDown) this.velocityAngle -= 1.0;
-        // velocity
-        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
+        if(this.state.angleUp) this.velocity.angle += 1.0;
+        if(this.state.angleDown) this.velocity.angle -= 1.0;
+        // velocity X/Y
+        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
+        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
         // displacements
-        const dx = this.velocity[0] * deltaTime;
-        const dy = this.velocity[1] * deltaTime;
-        // apply to meshObjects
+        const dx = this.velocity.x * deltaTime;
+        const dy = this.velocity.y * deltaTime;
+        // apply to meshes
         for (const mesh of this.meshObjects) {
-            mesh.transform.translation[0] += dx;
-            mesh.transform.translation[1] += dy;
-            mesh.transform.rotation = this.velocityAngle;
+            mesh.transform.translation.x += dx;
+            mesh.transform.translation.y += dy;
+            mesh.transform.rotation.angle = this.velocity.angle;
         }
     }
 
     reset() {
         // reset to initial values
-        this.speed = this.initialSpeed;
-        this.velocityAngle = this.initialVelocityAngle;
-        this.velocity[0] = this.initialVelocity[0];
-        this.velocity[1] = this.initialVelocity[1];
+        Object.assign(this.velocity, this.initialVelocity);
 
         // reset meshes Transform
         for (const meshObject of this.meshObjects) {
@@ -675,17 +685,17 @@ class GUI {
         const airplane = this.renderSystem.getMeshObject("airplane");
         const airplaneFolder = this.gui.addFolder("airplane");
         const airplaneTransformFolder = airplaneFolder.addFolder("Transform");
-        airplaneTransformFolder.add(airplane.transform.translation, 0, -1000, 1000).name("translationX");
-        airplaneTransformFolder.add(airplane.transform.translation, 1, -1000, 1000).name("translationY");
-        airplaneTransformFolder.add(airplane.transform, "rotation", 0, 360).name("rotation");
-        airplaneTransformFolder.add(airplane.transform.scale, 0, -5, 5).name("scaleX");
-        airplaneTransformFolder.add(airplane.transform.scale, 1, -5, 5).name("scaleY");
+        airplaneTransformFolder.add(airplane.transform.translation, "x", -1000, 1000).name("translationX");
+        airplaneTransformFolder.add(airplane.transform.translation, "y", -1000, 1000).name("translationY");
+        airplaneTransformFolder.add(airplane.transform.rotation, "angle", 0, 360).name("rotation");
+        airplaneTransformFolder.add(airplane.transform.scale, "x", -5, 5).name("scaleX");
+        airplaneTransformFolder.add(airplane.transform.scale, "y", -5, 5).name("scaleY");
 
         const airplanePhysics = this.physicsSystem.getPhysicsObject("airplanePhysics");
         const airplanePhysicsFolder = this.gui.addFolder("airplane Physics");
-        airplanePhysicsFolder.add(airplanePhysics, "speed", 0 , 1000).name("Speed");
-        airplanePhysicsFolder.add(airplanePhysics, "velocityAngle", 0, 360).name("Velocity Angle").onChange((value) => {
-            airplane.transform.rotation = value;
+        airplanePhysicsFolder.add(airplanePhysics.velocity, "speed", 0 , 1000).name("Speed");
+        airplanePhysicsFolder.add(airplanePhysics.velocity, "angle", 0, 360).name("Velocity Angle").onChange((value) => {
+            airplane.transform.rotation.angle = value;
         });
     }
 
@@ -1266,9 +1276,9 @@ class App {
             ],
 
             transform: {
-                translation: [100, 100],
-                rotation: 0,
-                scale: [1.0, 1.0]
+                translation: {x: 100, y: 100},
+                rotation: {angle: 0},
+                scale: {x: 1.0, y: 1.0}
             },
 
             uniforms: {
@@ -1282,7 +1292,9 @@ class App {
 
         // PhysicsObjects
         const airplanePhysics = new PhysicsObject({
-            speed: 100
+            velocity:{
+                speed: 200
+            }
         });
         airplanePhysics.addMeshObject(airplane);
         this.physicsSystem.addPhysicsObject("airplanePhysics",airplanePhysics);
@@ -1292,8 +1304,8 @@ class App {
         // camera follow airplane
         const camera = this.renderSystem.camera;
         const airplane = this.renderSystem.getMeshObject("airplane");
-        camera.positionX = airplane.transform.translation[0] * camera.zoom - 300;
-        camera.positionY = airplane.transform.translation[1] * camera.zoom - 400;
+        camera.positionX = airplane.transform.translation.x * camera.zoom - 300;
+        camera.positionY = airplane.transform.translation.y * camera.zoom - 400;
     }
     
     play(timeStamp) {
