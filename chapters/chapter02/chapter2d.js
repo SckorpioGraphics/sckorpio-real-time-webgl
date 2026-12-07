@@ -1,5 +1,5 @@
 /* #############################################################
-   Chapter 2d: Introducing directionAngle, 
+   Chapter 2d: Introducing velocityAngle, 
 
    Topics:
    - Using direction Angle, Speed, unitvector
@@ -540,17 +540,17 @@ class PhysicsObject {
 
         // current values
         this.speed = options.speed ?? 0;
-        this.directionAngle = options.directionAngle ?? 0;
+        this.velocityAngle = options.velocityAngle ?? 0;
         this.velocity = options.velocity ?? [0,0];
         // initial values
         this.initialSpeed = this.speed;
-        this.initialDirectionAngle = this.directionAngle;
+        this.initialVelocityAngle = this.velocityAngle;
         this.initialVelocity = [...this.velocity];
     }
 
     init() {
-        this.velocity[0] = this.speed * Math.cos(this.directionAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.directionAngle * Math.PI / 180);
+        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
+        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
     }
 
     addMeshObject(meshObject) {
@@ -563,8 +563,8 @@ class PhysicsObject {
 
     update(deltaTime) {
         // velocity
-        this.velocity[0] = this.speed * Math.cos(this.directionAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.directionAngle * Math.PI / 180);
+        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
+        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
         // displacements
         const dx = this.velocity[0] * deltaTime;
         const dy = this.velocity[1] * deltaTime;
@@ -578,7 +578,7 @@ class PhysicsObject {
     reset() {
         // reset to initial values
         this.speed = this.initialSpeed;
-        this.directionAngle = this.initialDirectionAngle;
+        this.velocityAngle = this.initialVelocityAngle;
         this.velocity[0] = this.initialVelocity[0];
         this.velocity[1] = this.initialVelocity[1];
 
@@ -674,7 +674,7 @@ class GUI {
         const squarePhysics = this.physicsSystem.getPhysicsObject("squarePhysics");
         const squarePhysicsFolder = this.gui.addFolder("Sckorpio Physics");
         squarePhysicsFolder.add(squarePhysics, "speed", 0 , 1000).name("Speed");
-        squarePhysicsFolder.add(squarePhysics, "directionAngle", 0, 360).name("DirectionAngle");
+        squarePhysicsFolder.add(squarePhysics, "velocityAngle", 0, 360).name("velocityAngle");
     }
 
     onUpdateGUI() {

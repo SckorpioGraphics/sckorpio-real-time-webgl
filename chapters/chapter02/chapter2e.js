@@ -540,17 +540,17 @@ class PhysicsObject {
 
         // current values
         this.speed = options.speed ?? 0;
-        this.directionAngle = options.directionAngle ?? 0;
+        this.velocityAngle = options.velocityAngle ?? 0;
         this.velocity = options.velocity ?? [0,0];
         // initial values
         this.initialSpeed = this.speed;
-        this.initialDirectionAngle = this.directionAngle;
+        this.initialVelocityAngle = this.velocityAngle;
         this.initialVelocity = [...this.velocity];
     }
 
     init() {
-        this.velocity[0] = this.speed * Math.cos(this.directionAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.directionAngle * Math.PI / 180);
+        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
+        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
     }
 
     addMeshObject(meshObject) {
@@ -563,8 +563,8 @@ class PhysicsObject {
 
     update(deltaTime) {
         // velocity
-        this.velocity[0] = this.speed * Math.cos(this.directionAngle * Math.PI / 180);
-        this.velocity[1] = this.speed * Math.sin(this.directionAngle * Math.PI / 180);
+        this.velocity[0] = this.speed * Math.cos(this.velocityAngle * Math.PI / 180);
+        this.velocity[1] = this.speed * Math.sin(this.velocityAngle * Math.PI / 180);
         // displacements
         const dx = this.velocity[0] * deltaTime;
         const dy = this.velocity[1] * deltaTime;
@@ -572,14 +572,14 @@ class PhysicsObject {
         for (const mesh of this.meshObjects) {
             mesh.transform.translation[0] += dx;
             mesh.transform.translation[1] += dy;
-            mesh.transform.rotation = this.directionAngle;
+            mesh.transform.rotation = this.velocityAngle;
         }
     }
 
     reset() {
         // reset to initial values
         this.speed = this.initialSpeed;
-        this.directionAngle = this.initialDirectionAngle;
+        this.velocityAngle = this.initialVelocityAngle;
         this.velocity[0] = this.initialVelocity[0];
         this.velocity[1] = this.initialVelocity[1];
 
@@ -675,7 +675,7 @@ class GUI {
         const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
         const arrowHeadPhysicsFolder = this.gui.addFolder("ArrowHead Physics");
         arrowHeadPhysicsFolder.add(arrowHeadPhysics, "speed", 0 , 1000).name("Speed");
-        arrowHeadPhysicsFolder.add(arrowHeadPhysics, "directionAngle", 0, 360).name("Direction Angle").onChange((value) => {
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics, "velocityAngle", 0, 360).name("Direction Angle").onChange((value) => {
             arrowHead.transform.rotation = value;
         });
     }
