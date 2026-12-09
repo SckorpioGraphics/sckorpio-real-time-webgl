@@ -17,8 +17,8 @@ class Shader {
         this.fragmentShaderSource = options.fragmentShaderSource;
 
         this.program = null;
-        this.attributes = options.attributes || {};
-        this.uniforms = options.uniforms || {};
+        this.attributes = options.attributes ?? {};
+        this.uniforms = options.uniforms ?? {};
     }
 
     createShader(gl, type, source) {
@@ -173,10 +173,7 @@ class Texture {
         };
 
         this.image.onerror = () => {
-            console.error(
-                "Could not load texture image:",
-                this.imagePath
-            );
+            console.error("Could not load texture image:", this.filePath);
         };
 
         this.image.src = this.filePath;
@@ -293,25 +290,30 @@ class Transform {
 // =============================================================
 class MeshObject {
     constructor(options = {}) {
+        // info
+        this.name = options.name ?? "mesh";
+        this.enabled = options.enabled ?? true;
+        this.renderOrder = options.renderOrder ?? 0;
+        
         // CPU Data
         this.vertexData = options.vertexData;
-        this.indexData = options.indexData || null;
-        this.dataUsage = options.dataUsage || "STATIC_DRAW";
-        this.vertexBufferLayout = options.vertexBufferLayout || [];
+        this.indexData = options.indexData ?? null;
+        this.dataUsage = options.dataUsage ?? "STATIC_DRAW";
+        this.vertexBufferLayout = options.vertexBufferLayout ?? [];
 
         // Transforms
         this.transform = new Transform(options.transform);
 
         // Uniforms
-        this.uniforms = options.uniforms || {};
+        this.uniforms = options.uniforms ?? {};
 
         // GPU Data
         this.shader = options.shader;
         this.texture = options.texture;
-        this.drawMode = options.drawMode || "TRIANGLES";
-        this.drawCount = options.drawCount || 0;
-        this.drawOffset = options.drawOffset || 0;
-        this.drawType = options.drawType || "UNSIGNED_SHORT";
+        this.drawMode = options.drawMode ?? "TRIANGLES";
+        this.drawCount = options.drawCount ?? 0;
+        this.drawOffset = options.drawOffset ?? 0;
+        this.drawType = options.drawType ?? "UNSIGNED_SHORT";
 
         // GPU Resources
         this.vao = null;
@@ -454,11 +456,19 @@ class RenderSystem {
     }
 
     addMeshObject(name, meshObject) {
+        meshObject.name = name;
         this.meshObjects[name] = meshObject;
     }
 
     getMeshObject(name) {
         return this.meshObjects[name];
+    }
+
+    sortMeshes() {
+        this.meshObjects = Object.fromEntries(
+            Object.entries(this.meshObjects)
+                .sort(([, a], [, b]) => a.renderOrder - b.renderOrder)
+        );
     }
 
     setClearColor(r,g,b,a){
@@ -485,6 +495,8 @@ class RenderSystem {
         for(const meshObject of Object.values(this.meshObjects)) {
             meshObject.init(gl);
         }
+        // sort meshes
+        this.sortMeshes();
     }
 
     update() {
@@ -519,7 +531,9 @@ class RenderSystem {
         
         // render meshes
         for(const meshObject of Object.values(this.meshObjects)){
-            meshObject.draw(gl);
+            if(meshObject.enabled){
+                meshObject.draw(gl);
+            }
         }  
     }
 }
@@ -865,8 +879,6 @@ class App {
         const gridDrawCount = gridPositionsData.length / 2.0;
 
         const grid = new MeshObject({
-            renderOrder: 1,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -909,8 +921,6 @@ class App {
         const axisRange = 10000;
 
         const xAxis = new MeshObject({
-            renderOrder: 2,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -944,8 +954,6 @@ class App {
         });
 
         const yAxis = new MeshObject({
-            renderOrder: 2,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -1001,6 +1009,8 @@ class App {
     createScene() {
         // Meshes
         const square = new MeshObject({
+            enabled: true,
+            renderOrder: 2,
             shader: this.renderSystem.getShader("textureShader"),
             texture: this.renderSystem.getTexture("sckorpioTexture"),
 
@@ -1061,6 +1071,8 @@ class App {
         });
 
         const rectangle = new MeshObject({
+            enabled: true,
+            renderOrder: 1,
             shader: this.renderSystem.getShader("textureShader"),
             texture: this.renderSystem.getTexture("titleTexture"),
 
