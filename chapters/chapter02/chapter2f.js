@@ -1,11 +1,11 @@
 /* #############################################################
-   Chapter 2f: Connect KeyControls with ArrowHead 
+   Chapter 2f: Connect Arrow Head with key Controls
 
    Topics:
-   - Add Key Controls with Arrow head
+   - This is independent of PhysicSystem or Object
+   - Key controlling an object is done by Scene(app)
    #############################################################
 */
-
 
 // =============================================================
 // SHADER
@@ -16,8 +16,8 @@ class Shader {
         this.fragmentShaderSource = options.fragmentShaderSource;
 
         this.program = null;
-        this.attributes = options.attributes || {};
-        this.uniforms = options.uniforms || {};
+        this.attributes = options.attributes ?? {};
+        this.uniforms = options.uniforms ?? {};
     }
 
     createShader(gl, type, source) {
@@ -172,10 +172,7 @@ class Texture {
         };
 
         this.image.onerror = () => {
-            console.error(
-                "Could not load texture image:",
-                this.imagePath
-            );
+            console.error("Could not load texture image:", this.filePath);
         };
 
         this.image.src = this.filePath;
@@ -256,35 +253,25 @@ class Camera {
 // =============================================================
 class Transform {
     constructor(options = {}) {
-        // TRS
+        // Translation
         this.translation = {
             x: options.translation?.x ?? 0,
             y: options.translation?.y ?? 0
         };
 
+        // Rotation (degrees)
         this.rotation = {
             angle: options.rotation?.angle ?? 0
         };
 
+        // Scale
         this.scale = {
             x: options.scale?.x ?? 1.0,
             y: options.scale?.y ?? 1.0
         };
 
-        // Initial TRS
-        this.initialTranslation = { ...this.translation };
-        this.initialRotation = { ...this.rotation };
-        this.initialScale = { ...this.scale };
-
         // Model
         this.modelMatrix = mat3.create();
-        this.updateModelMatrix();
-    }
-
-    reset() {
-        Object.assign(this.translation, this.initialTranslation);
-        Object.assign(this.rotation, this.initialRotation);
-        Object.assign(this.scale, this.initialScale);
         this.updateModelMatrix();
     }
 
@@ -302,25 +289,30 @@ class Transform {
 // =============================================================
 class MeshObject {
     constructor(options = {}) {
+        // info
+        this.name = options.name ?? "mesh";
+        this.enabled = options.enabled ?? true;
+        this.renderOrder = options.renderOrder ?? 0;
+        
         // CPU Data
         this.vertexData = options.vertexData;
-        this.indexData = options.indexData || null;
-        this.dataUsage = options.dataUsage || "STATIC_DRAW";
-        this.vertexBufferLayout = options.vertexBufferLayout || [];
+        this.indexData = options.indexData ?? null;
+        this.dataUsage = options.dataUsage ?? "STATIC_DRAW";
+        this.vertexBufferLayout = options.vertexBufferLayout ?? [];
 
         // Transforms
         this.transform = new Transform(options.transform);
 
         // Uniforms
-        this.uniforms = options.uniforms || {};
+        this.uniforms = options.uniforms ?? {};
 
         // GPU Data
         this.shader = options.shader;
         this.texture = options.texture;
-        this.drawMode = options.drawMode || "TRIANGLES";
-        this.drawCount = options.drawCount || 0;
-        this.drawOffset = options.drawOffset || 0;
-        this.drawType = options.drawType || "UNSIGNED_SHORT";
+        this.drawMode = options.drawMode ?? "TRIANGLES";
+        this.drawCount = options.drawCount ?? 0;
+        this.drawOffset = options.drawOffset ?? 0;
+        this.drawType = options.drawType ?? "UNSIGNED_SHORT";
 
         // GPU Resources
         this.vao = null;
@@ -402,12 +394,6 @@ class MeshObject {
             gl.drawArrays(this.drawMode, this.drawOffset, this.drawCount);
         }   
     }
-
-    reset() {
-        // reset transform
-        this.transform.reset();
-        // reset other things..
-    }
 }
 
 // =============================================================
@@ -469,11 +455,19 @@ class RenderSystem {
     }
 
     addMeshObject(name, meshObject) {
+        meshObject.name = name;
         this.meshObjects[name] = meshObject;
     }
 
     getMeshObject(name) {
         return this.meshObjects[name];
+    }
+
+    sortMeshes() {
+        this.meshObjects = Object.fromEntries(
+            Object.entries(this.meshObjects)
+                .sort(([, a], [, b]) => a.renderOrder - b.renderOrder)
+        );
     }
 
     setClearColor(r,g,b,a){
@@ -500,6 +494,8 @@ class RenderSystem {
         for(const meshObject of Object.values(this.meshObjects)) {
             meshObject.init(gl);
         }
+        // sort meshes
+        this.sortMeshes();
     }
 
     update() {
@@ -534,7 +530,9 @@ class RenderSystem {
         
         // render meshes
         for(const meshObject of Object.values(this.meshObjects)){
-            meshObject.draw(gl);
+            if(meshObject.enabled){
+                meshObject.draw(gl);
+            }
         }  
     }
 }
@@ -544,67 +542,66 @@ class RenderSystem {
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
-        // mesh objects
-        this.meshObjects = [];
+        // Info
+        this.name = options.name ?? "physicsObject";
 
-        // state
-        this.state = {
-            angleUp: false,
-            angleDown: false
+        // Position
+        this.position = {
+            x: options.position?.x ?? 0,
+            y: options.position?.y ?? 0
         };
 
-        // current values
+        // Velocity
         this.velocity = {
             x: options.velocity?.x ?? 0,
             y: options.velocity?.y ?? 0,
             angle: options.velocity?.angle ?? 0,
-            magnitude: options.velocity?.magnitude ?? 0,
-            speed: options.velocity?.speed ?? 0,
+            speed: options.velocity?.speed ?? 0
         };
 
-        // initial values
-        this.initialVelocity = {...this.velocity};
+        // Initial values
+        this.initialPosition = { ...this.position };
+        this.initialVelocity = { ...this.velocity };
+
+        // meshObject attached
+        this.meshObject = null;
     }
 
     init() {
+        // velocity components
         this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
         this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
     }
 
-    addMeshObject(meshObject) {
-        this.meshObjects.push(meshObject);
-    }
-
-    addMeshObjects(meshObjects) {
-        this.meshObjects = meshObjects;
+    attachMeshObject(meshObject) {
+        this.meshObject = meshObject;
     }
 
     update(deltaTime) {
-        // key controls
-        if(this.state.angleUp) this.velocity.angle += 1.0;
-        if(this.state.angleDown) this.velocity.angle -= 1.0;
-        // velocity X/Y
+        // velocity components
         this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
         this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
         // displacements
         const dx = this.velocity.x * deltaTime;
         const dy = this.velocity.y * deltaTime;
-        // apply to meshes
-        for (const mesh of this.meshObjects) {
-            mesh.transform.translation.x += dx;
-            mesh.transform.translation.y += dy;
-            mesh.transform.rotation.angle = this.velocity.angle;
+        // position
+        this.position.x += dx;
+        this.position.y += dy;
+        // speed
+        this.velocity.speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.y * this.velocity.y);
+
+        // update MeshObject (if attached)
+        if(this.meshObject) {
+            this.meshObject.transform.translation.x = this.position.x;
+            this.meshObject.transform.translation.y = this.position.y;
+            this.meshObject.transform.rotation.angle = this.velocity.angle;
         }
     }
 
     reset() {
-        // reset to initial values
+        // Restore initial physics values
+        Object.assign(this.position, this.initialPosition);
         Object.assign(this.velocity, this.initialVelocity);
-
-        // reset meshes Transform
-        for (const meshObject of this.meshObjects) {
-            meshObject.reset();
-        }
     }
 }
 
@@ -612,11 +609,18 @@ class PhysicsObject {
 // PHYSICS SYSTEM
 // =============================================================
 class PhysicsSystem {
-    constructor() {
+    constructor(options) {
+        // physics objects
         this.physicsObjects = {};
+
+        // for debugging rendering
+        this.debugRender = true;
+        this.debugMeshes = {};
+        this.renderSystem = options.renderSystem;
     }
 
     addPhysicsObject(name, physicsObject) {
+        physicsObject.name = name;
         this.physicsObjects[name] = physicsObject;
     }
 
@@ -627,15 +631,23 @@ class PhysicsSystem {
     init() {
         // update all physics Objects
         for(const physicsObject of Object.values(this.physicsObjects)){
+            // init physicsObject
             physicsObject.init();
+            // add debug meshes for physicObject
+            this.addDebugMeshes(physicsObject);
         }  
     }
 
     update(deltaTime) {
-        // update all physics Objects
         for(const physicsObject of Object.values(this.physicsObjects)){
+            // update all physics Objects
             physicsObject.update(deltaTime);
         }  
+
+        // update all debug meshes of physicsObject
+        if(this.debugRender){
+            this.updateDebugMeshes();
+        }
     }
 
     reset() {
@@ -643,6 +655,190 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             physicsObject.reset();
         }  
+    }
+
+    // =============================================================
+    // DEBUG RENDERING
+    // =============================================================
+    
+    addDebugMeshes(physicsObject) {
+        const name = physicsObject.name;
+
+        this.debugMeshes[name] = {
+            positionMarker: this.createPositionMarkerMesh(
+                `${name}_positionMarker`
+            ),
+
+            velocityArrow: this.createVectorArrowMesh(
+                `${name}_velocityArrow`
+            )
+        };
+
+        this.updateDebugMesh(name, physicsObject);
+    }
+
+    createPositionMarkerMesh(name, options = {}) {
+        const size = options.size ?? 10;
+
+        const vertices = new Float32Array([
+            // Horizontal line
+            -size, 0,
+             size, 0,
+
+            // Vertical line
+             0, -size,
+             0,  size
+        ]);
+
+        const marker = new MeshObject({
+            enabled: true,
+            renderOrder: 99,
+
+            shader: this.renderSystem.getShader("basicShader"),
+
+            vertexData: vertices,
+
+            vertexBufferLayout: [
+                {
+                    attribute: "position",
+                    size: 2,
+                    type: "FLOAT",
+                    normalized: false,
+                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
+                    offset: 0
+                }
+            ],
+
+            transform: {
+                translation: { x: 0, y: 0 },
+                rotation: { angle: 0 },
+                scale: { x: 1, y: 1 }
+            },
+
+            uniforms: {
+                color: options.color ?? [0.0, 0.0, 0.0, 1.0]
+            },
+
+            drawMode: "LINES",
+            drawCount: 4
+        });
+
+        this.renderSystem.addMeshObject(name, marker);
+
+        return marker;
+    }
+
+    createVectorArrowMesh(name, options = {}) {
+        const length = options.length ?? 100;
+        const headLength = options.headLength ?? 18;
+        const headWidth = options.headWidth ?? 9;
+
+        const vertices = new Float32Array([
+            // Arrow shaft
+            0, 0,
+            length, 0,
+
+            // Upper arrowhead
+            length, 0,
+            length - headLength, headWidth,
+
+            // Lower arrowhead
+            length, 0,
+            length - headLength, -headWidth
+        ]);
+
+        const arrow = new MeshObject({
+            enabled: true,
+            renderOrder: 99,
+
+            shader: this.renderSystem.getShader("basicShader"),
+
+            vertexData: vertices,
+
+            vertexBufferLayout: [
+                {
+                    attribute: "position",
+                    size: 2,
+                    type: "FLOAT",
+                    normalized: false,
+                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
+                    offset: 0
+                }
+            ],
+
+            transform: {
+                translation: { x: 0, y: 0 },
+                rotation: { angle: 0 },
+                scale: { x: 1, y: 1 }
+            },
+
+            uniforms: {
+                color: options.color ?? [1.0, 0.0, 0.0, 1.0]
+            },
+
+            drawMode: "LINES",
+            drawCount: 6
+        });
+
+        this.renderSystem.addMeshObject(name, arrow);
+
+        return arrow;
+    }
+
+    updateDebugMeshes() {
+        for (const [name, physicsObject] of Object.entries(this.physicsObjects)) {
+            this.updateDebugMesh(name, physicsObject);
+        }
+    }
+
+    updateDebugMesh(name, physicsObject) {
+        const debugMeshes = this.debugMeshes[name];
+
+        if (!debugMeshes) return;
+
+        const { positionMarker, velocityArrow } = debugMeshes;
+
+        // -----------------------------------------------------
+        // POSITION MARKER
+        // -----------------------------------------------------
+
+        positionMarker.transform.translation.x = physicsObject.position.x;
+        positionMarker.transform.translation.y = physicsObject.position.y;
+
+        // -----------------------------------------------------
+        // VELOCITY ARROW
+        // -----------------------------------------------------
+
+        // Position
+        velocityArrow.transform.translation.x = physicsObject.position.x;
+        velocityArrow.transform.translation.y = physicsObject.position.y;
+
+        // Direction and magnitude
+        const velocityX = physicsObject.velocity.x;
+        const velocityY = physicsObject.velocity.y;
+
+        const magnitude = Math.hypot(velocityX, velocityY);
+
+        if (magnitude > 0) {
+            velocityArrow.transform.rotation.angle = Math.atan2(
+                velocityY,
+                velocityX
+            ) * 180 / Math.PI;
+        }
+
+        // Arrow length represents velocity magnitude
+        velocityArrow.transform.scale.x = magnitude / 100;
+
+        // Hide arrow when velocity is zero
+        velocityArrow.enabled = magnitude > 0;
+    }
+
+    setDebugRender(debugRender) {
+        this.debugRender = debugRender;
+        for (const [name, debugMeshes] of Object.entries(this.debugMeshes)) {
+            debugMeshes.positionMarker.enabled = debugRender;
+            debugMeshes.velocityArrow.enabled = debugRender;
+        }
     }
 }
 
@@ -681,21 +877,17 @@ class GUI {
     }
 
     createGUIFolder() {
-        const arrowHead = this.renderSystem.getMeshObject("arrowHead");
-        const arrowHeadFolder = this.gui.addFolder("ArrowHead");
-        const arrowHeadTransformFolder = arrowHeadFolder.addFolder("Transform");
-        arrowHeadTransformFolder.add(arrowHead.transform.translation, "x", -1000, 1000).name("translationX");
-        arrowHeadTransformFolder.add(arrowHead.transform.translation, "y", -1000, 1000).name("translationY");
-        arrowHeadTransformFolder.add(arrowHead.transform.rotation, "angle", 0, 360).name("rotation");
-        arrowHeadTransformFolder.add(arrowHead.transform.scale, "x", -5, 5).name("scaleX");
-        arrowHeadTransformFolder.add(arrowHead.transform.scale, "y", -5, 5).name("scaleY");
+        const physicsFolder = this.gui.addFolder("Physics");
+        physicsFolder.add(this.physicsSystem, "debugRender").name("Debug Render").onChange((value) => {
+            this.physicsSystem.setDebugRender(value);
+        });
 
         const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
-        const arrowHeadPhysicsFolder = this.gui.addFolder("ArrowHead Physics");
-        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "speed", 0 , 1000).name("Speed");
-        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "angle", 0, 360).name("Velocity Angle").onChange((value) => {
-            arrowHead.transform.rotation.angle = value;
-        });
+        const arrowHeadPhysicsFolder = this.gui.addFolder("arrowHeadPhysics");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "x", -1000, 1000).name("positionX");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "y", -1000, 1000).name("positionY");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "speed", 0, 2000).name("Speed");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "angle", 0, 360).name("Angle");
     }
 
     onUpdateGUI() {
@@ -711,8 +903,8 @@ class GUI {
 
 class KeyControls {
     constructor(options = {}) {
+        this.sceneSystem = options.sceneSystem;
         this.renderSystem = options.renderSystem;
-        this.physicsSystem = options.physicsSystem;
         this.createKeyEvents();
     }
 
@@ -741,11 +933,11 @@ class KeyControls {
                     break;
                 case "A":
                 case "a":
-                    this.physicsSystem.getPhysicsObject('arrowHeadPhysics').state.angleUp = true;
+                    this.sceneSystem.state.arrowHeadAngleUp = true;
                     break;
                 case "D":
                 case "d":
-                    this.physicsSystem.getPhysicsObject('arrowHeadPhysics').state.angleDown = true;
+                    this.sceneSystem.state.arrowHeadAngleDown = true;
                     break;
                 default:
             }
@@ -775,11 +967,11 @@ class KeyControls {
                     break;
                 case "A":
                 case "a":
-                    this.physicsSystem.getPhysicsObject('arrowHeadPhysics').state.angleUp = false;
+                    this.sceneSystem.state.arrowHeadAngleUp = false;
                     break;
                 case "D":
                 case "d":
-                    this.physicsSystem.getPhysicsObject('arrowHeadPhysics').state.angleDown = false;
+                    this.sceneSystem.state.arrowHeadAngleDown = false;
                     break;
                 default:
             }
@@ -805,6 +997,7 @@ class Clock {
         this.fps = 0;
         
         // for log
+        this.enableLog = false;
         this.previousLogTime = 0;
         // GUI
         this.timerDisplay = 0;
@@ -865,8 +1058,10 @@ class Clock {
 
         this.fps = this.deltaTime > 0 ? 1 / this.deltaTime: 0;
 
-        // Log (Disabled)
-        // this.log();
+        // Log
+        if(this.enableLog){
+            this.log();
+        }
 
         this.previousTime = this.currentTime;
         this.timerDisplay = this.elapsedTime.toFixed(2) + " s";
@@ -900,6 +1095,7 @@ class App {
         this.physicsSystem = null;
         this.gui = null;
         this.keyControls = null;
+        this.state = null;
         this.init();
         this.play();
     }
@@ -907,11 +1103,15 @@ class App {
     init() {
         this.clock = new Clock();
         this.renderSystem = new RenderSystem();
-        this.physicsSystem = new PhysicsSystem();
+        this.physicsSystem = new PhysicsSystem({
+            renderSystem: this.renderSystem
+        });
         this.createShaders();
         this.createTextures();
         this.createBaseScene();
         this.createScene();
+        
+        this.physicsSystem.init();
         this.renderSystem.init();
 
         this.gui = new GUI({
@@ -921,8 +1121,8 @@ class App {
         });
 
         this.keyControls = new KeyControls({
-            renderSystem: this.renderSystem,
-            physicsSystem: this.physicsSystem
+            sceneSystem: this,
+            renderSystem: this.renderSystem
         });
     }
 
@@ -1060,7 +1260,6 @@ class App {
 
     createTextures() {
         // Textures
-        
     }
 
     createGrid() {
@@ -1088,8 +1287,6 @@ class App {
         const gridDrawCount = gridPositionsData.length / 2.0;
 
         const grid = new MeshObject({
-            renderOrder: 1,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -1132,8 +1329,6 @@ class App {
         const axisRange = 10000;
 
         const xAxis = new MeshObject({
-            renderOrder: 2,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -1167,8 +1362,6 @@ class App {
         });
 
         const yAxis = new MeshObject({
-            renderOrder: 2,
-
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
@@ -1276,23 +1469,40 @@ class App {
 
         // PhysicsObjects
         const arrowHeadPhysics = new PhysicsObject({
-            speed: 100
+            position: { x:100, y: 100},
+            velocity: { speed: 200, angle: 0 }
         });
-        arrowHeadPhysics.addMeshObject(arrowHead);
+        arrowHeadPhysics.attachMeshObject(arrowHead);
         this.physicsSystem.addPhysicsObject("arrowHeadPhysics",arrowHeadPhysics);
+
+        // states
+        this.state = {
+            arrowHeadAngleUp: false,
+            arrowHeadAngleDown: false
+        }
+    }
+
+    updateScene() {
+        const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
+        if(this.state.arrowHeadAngleUp){
+            arrowHeadPhysics.velocity.angle += 1.0;
+        } else if(this.state.arrowHeadAngleDown){
+            arrowHeadPhysics.velocity.angle -= 1.0;
+        }
     }
     
     play(timeStamp) {
         // Clock
         this.clock.update(timeStamp);
+        // update Scene
+        this.updateScene();
         // Physics System
-        if(this.clock.isPlaying){
-            this.physicsSystem.update(this.clock.deltaTime);
-        }
+        this.physicsSystem.update(this.clock.deltaTime);
         // Render System
         this.renderSystem.update();
+        // Render
         this.renderSystem.render();
-
+        // Loop
         requestAnimationFrame((timeStamp) => this.play(timeStamp));
     }
 }
