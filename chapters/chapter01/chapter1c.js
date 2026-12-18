@@ -778,41 +778,34 @@ class PhysicsSystem {
 
         if (!debugMeshes) return;
 
-        const { positionMarker, velocityArrow } = debugMeshes;
+        const { positionMarker, velocityArrow, accelerationArrow } = debugMeshes;
 
-        // -----------------------------------------------------
-        // POSITION MARKER
-        // -----------------------------------------------------
-
+        // Position Marker
         positionMarker.transform.translation.x = physicsObject.position.x;
         positionMarker.transform.translation.y = physicsObject.position.y;
 
-        // -----------------------------------------------------
-        // VELOCITY ARROW
-        // -----------------------------------------------------
+        // Velocity Arrow
+        this.updateDebugArrow(velocityArrow, physicsObject.position, physicsObject.velocity);
+    }
+
+    updateDebugArrow(arrow, position, vector) {
+        const { x, y } = vector;
+        const magnitude = Math.hypot(x, y);
 
         // Position
-        velocityArrow.transform.translation.x = physicsObject.position.x;
-        velocityArrow.transform.translation.y = physicsObject.position.y;
+        arrow.transform.translation.x = position.x;
+        arrow.transform.translation.y = position.y;
 
-        // Direction and magnitude
-        const velocityX = physicsObject.velocity.x;
-        const velocityY = physicsObject.velocity.y;
-
-        const magnitude = Math.hypot(velocityX, velocityY);
-
+        // Direction
         if (magnitude > 0) {
-            velocityArrow.transform.rotation.angle = Math.atan2(
-                velocityY,
-                velocityX
-            ) * 180 / Math.PI;
+            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
         }
 
-        // Arrow length represents velocity magnitude
-        velocityArrow.transform.scale.x = magnitude / 100;
+        // Magnitude
+        arrow.transform.scale.x = magnitude / 100;
 
-        // Hide arrow when velocity is zero
-        velocityArrow.enabled = magnitude > 0;
+        // Visibility
+        arrow.enabled = magnitude > 0;
     }
 
     setDebugRender(debugRender) {
