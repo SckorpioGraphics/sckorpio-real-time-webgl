@@ -642,11 +642,17 @@ class PhysicsSystem {
 
         this.debugMeshes[name] = {
             positionMarker: this.createPositionMarkerMesh(
-                `${name}_positionMarker`
+                `${name}_positionMarker`,
+                {
+                    color: [0.0, 0.0, 0.0, 1.0]     // Black
+                }
             ),
 
             velocityArrow: this.createVectorArrowMesh(
-                `${name}_velocityArrow`
+                `${name}_velocityArrow`,
+                {
+                    color: [1.0, 0.0, 0.0, 1.0]     // Red
+                }
             )
         };
 
