@@ -3,7 +3,7 @@
 
    Topics:
    - Create Physics System and info
-   - Create a physics object and apply on rectangle
+   - Create a physics object and apply on titleMesh
    - Linear motion Speed in X 
    #############################################################
 */
@@ -544,31 +544,39 @@ class RenderSystem {
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
-        // mesh objects
-        this.meshObjects = [];
+        // Info
+        this.name = options.name ?? "physicsObject";
 
-        // current values
-        this.speed = options.speed ?? 0;
+        // Position
+        this.position = {
+            x: options.position?.x ?? 0,
+            y: options.position?.y ?? 0
+        };
+
+        // Velocity
+        this.velocity = {
+            x: options.velocity?.x ?? 0,
+            y: options.velocity?.y ?? 0
+        };
     }
 
     init() {
-        
-    }
 
-    addMeshObject(meshObject) {
-        this.meshObjects.push(meshObject);
-    }
-
-    addMeshObjects(meshObjects) {
-        this.meshObjects = meshObjects;
     }
 
     update(deltaTime) {
-        const dx = this.speed * deltaTime;
+        // displacements
+        const dx = this.velocity.x * deltaTime;
+        const dy = this.velocity.y * deltaTime;
+        // position
+        this.position.x += dx;
+        this.position.y += dy;
+        // log
+        console.log("position = ",this.position.x, this.position.y);
+    }
 
-        for (const mesh of this.meshObjects) {
-            mesh.transform.translation.x += dx;
-        }
+    reset() {
+
     }
 }
 
@@ -581,6 +589,7 @@ class PhysicsSystem {
     }
 
     addPhysicsObject(name, physicsObject) {
+        physicsObject.name = name;
         this.physicsObjects[name] = physicsObject;
     }
 
@@ -617,6 +626,7 @@ class GUI {
     constructor(options = {}) {
         this.clock = options.clock;
         this.renderSystem = options.renderSystem;
+        this.physicsSystem = options.physicsSystem;
         this.gui = new lil.GUI();
         this.state = {};
         this.createGUIClock();
@@ -638,23 +648,21 @@ class GUI {
     }
 
     createGUIFolder() {
-        const square = this.renderSystem.getMeshObject("square");
-        const squareFolder = this.gui.addFolder("Square");
-        const squareTransformFolder = squareFolder.addFolder("Transform");
-        squareTransformFolder.add(square.transform.translation, "x", -1000, 1000).name("translationX");
-        squareTransformFolder.add(square.transform.translation, "y", -1000, 1000).name("translationY");
-        squareTransformFolder.add(square.transform.rotation, "angle", 0, 360).name("rotation");
-        squareTransformFolder.add(square.transform.scale, "x", -5, 5).name("scaleX");
-        squareTransformFolder.add(square.transform.scale, "y", -5, 5).name("scaleY");
+        const sckorpioMesh = this.renderSystem.getMeshObject("sckorpioMesh");
+        const sckorpioMeshFolder = this.gui.addFolder("sckorpioMesh");
+        const sckorpioMeshTransformFolder = sckorpioMeshFolder.addFolder("Transform");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.translation, "x", -1000, 1000).name("translationX");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.translation, "y", -1000, 1000).name("translationY");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.rotation, "angle", 0, 360).name("rotation");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.scale, "x", -5, 5).name("scaleX");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.scale, "y", -5, 5).name("scaleY");
 
-        const rectangle = this.renderSystem.getMeshObject("rectangle");
-        const rectangleFolder = this.gui.addFolder("Rectangle");
-        const rectangleTransformFolder = rectangleFolder.addFolder("Transform");
-        rectangleTransformFolder.add(rectangle.transform.translation, "x", -1000, 1000).name("translationX");
-        rectangleTransformFolder.add(rectangle.transform.translation, "y", -1000, 1000).name("translationY");
-        rectangleTransformFolder.add(rectangle.transform.rotation, "angle", 0, 360).name("rotation");
-        rectangleTransformFolder.add(rectangle.transform.scale, "x", -5, 5).name("scaleX");
-        rectangleTransformFolder.add(rectangle.transform.scale, "y", -5, 5).name("scaleY");
+        const sckorpioPhysics = this.physicsSystem.getPhysicsObject("sckorpioPhysics");
+        const sckorpioPhysicsFolder = this.gui.addFolder("sckorpioPhysics");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.position, "x", -1000, 1000).name("positionX");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.position, "y", -1000, 1000).name("positionY");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "x", -1000, 1000).name("velocityX");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "y", -1000, 1000).name("velocityY");
     }
 
     onUpdateGUI() {
@@ -855,7 +863,8 @@ class App {
 
         this.gui = new GUI({
             clock: this.clock,
-            renderSystem: this.renderSystem
+            renderSystem: this.renderSystem,
+            physicsSystem: this.physicsSystem
         });
 
         this.keyControls = new KeyControls({
@@ -1164,7 +1173,7 @@ class App {
 
     createScene() {
         // Meshes
-        const square = new MeshObject({
+        const sckorpioMesh = new MeshObject({
             enabled: true,
             renderOrder: 2,
             shader: this.renderSystem.getShader("textureShader"),
@@ -1226,7 +1235,7 @@ class App {
             drawType: "UNSIGNED_SHORT"
         });
 
-        const rectangle = new MeshObject({
+        const titleMesh = new MeshObject({
             enabled: true,
             renderOrder: 1,
             shader: this.renderSystem.getShader("textureShader"),
@@ -1289,15 +1298,15 @@ class App {
         });
 
         // Add to RenderSystem
-        this.renderSystem.addMeshObject("square",square);
-        this.renderSystem.addMeshObject("rectangle",rectangle);
+        this.renderSystem.addMeshObject("sckorpioMesh",sckorpioMesh);
+        this.renderSystem.addMeshObject("titleMesh",titleMesh);
 
         // PhysicsObjects
-        const squarePhysics = new PhysicsObject({
-            speed: 100
+        const sckorpioPhysics = new PhysicsObject({
+            position: { x:100, y: 100},
+            velocity: { x:100, y:0 }
         });
-        squarePhysics.addMeshObject(square);
-        this.physicsSystem.addPhysicsObject("squarePhysics",squarePhysics);
+        this.physicsSystem.addPhysicsObject("sckorpioPhysics",sckorpioPhysics);
     }
     
     play(timeStamp) {
