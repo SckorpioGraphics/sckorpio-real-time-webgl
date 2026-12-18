@@ -631,11 +631,12 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             // update all physics Objects
             physicsObject.update(deltaTime);
-            // update all debug meshes of physicsObject
-            if(this.debugRender){
-                this.updateDebugMeshes(physicsObject);
-            }
         }  
+
+        // update all debug meshes of physicsObject
+        if(this.debugRender){
+            this.updateDebugMeshes();
+        }
     }
 
     reset() {
@@ -821,10 +822,11 @@ class PhysicsSystem {
         velocityArrow.enabled = magnitude > 0;
     }
 
-    debugRender(isDebugRender) {
+    setDebugRender(debugRender) {
+        this.debugRender = debugRender;
         for (const [name, debugMeshes] of Object.entries(this.debugMeshes)) {
-            debugMeshes.positionMarker.enabled = isDebugRender;
-            debugMeshes.velocityArrow.enabled = isDebugRender;
+            debugMeshes.positionMarker.enabled = debugRender;
+            debugMeshes.velocityArrow.enabled = debugRender;
         }
     }
 }

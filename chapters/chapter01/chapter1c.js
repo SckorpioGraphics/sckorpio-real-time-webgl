@@ -809,10 +809,11 @@ class PhysicsSystem {
         velocityArrow.enabled = magnitude > 0;
     }
 
-    debugRender(isDebugRender) {
+    setDebugRender(debugRender) {
+        this.debugRender = debugRender;
         for (const [name, debugMeshes] of Object.entries(this.debugMeshes)) {
-            debugMeshes.positionMarker.enabled = isDebugRender;
-            debugMeshes.velocityArrow.enabled = isDebugRender;
+            debugMeshes.positionMarker.enabled = debugRender;
+            debugMeshes.velocityArrow.enabled = debugRender;
         }
     }
 }
