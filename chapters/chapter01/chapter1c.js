@@ -538,28 +538,33 @@ class RenderSystem {
 }
 
 // =============================================================
+// PHYSICS VECTOR
+// =============================================================
+class PhysicsVector {
+    constructor(options = {}) {
+        this.x = options.x ?? 0;
+        this.y = options.y ?? 0;
+    }
+
+    copy(vector) {
+        this.x = vector.x;
+        this.y = vector.y;
+    }
+}
+
+// =============================================================
 // PHYSICS OBJECT
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-
-        // Position
-        this.position = {
-            x: options.position?.x ?? 0,
-            y: options.position?.y ?? 0
-        };
-
-        // Velocity
-        this.velocity = {
-            x: options.velocity?.x ?? 100,
-            y: options.velocity?.y ?? 0
-        };
-
-        // Initial values
-        this.initialPosition = { ...this.position };
-        this.initialVelocity = { ...this.velocity };
+        // Values
+        this.position = new PhysicsVector(options.position);
+        this.velocity = new PhysicsVector(options.velocity);
+        // Initial Values
+        this.initialPosition = new PhysicsVector(options.position);
+        this.initialVelocity = new PhysicsVector(options.velocity);
     }
 
     init() {
@@ -577,8 +582,8 @@ class PhysicsObject {
 
     reset() {
         // Restore initial physics values
-        Object.assign(this.position, this.initialPosition);
-        Object.assign(this.velocity, this.initialVelocity);
+        this.position.copy(this.initialPosition);
+        this.velocity.copy(this.initialVelocity);
     }
 }
 

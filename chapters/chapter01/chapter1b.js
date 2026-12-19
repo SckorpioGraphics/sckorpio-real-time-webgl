@@ -538,24 +538,25 @@ class RenderSystem {
 }
 
 // =============================================================
+// PHYSICS VECTOR
+// =============================================================
+class PhysicsVector {
+    constructor(options = {}) {
+        this.x = options.x ?? 0;
+        this.y = options.y ?? 0;
+    }
+}
+
+// =============================================================
 // PHYSICS OBJECT
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-
-        // Position
-        this.position = {
-            x: options.position?.x ?? 0,
-            y: options.position?.y ?? 0
-        };
-
-        // Velocity
-        this.velocity = {
-            x: options.velocity?.x ?? 100,
-            y: options.velocity?.y ?? 0
-        };
+        // Values
+        this.position = new PhysicsVector(options.position);
+        this.velocity = new PhysicsVector(options.velocity);
     }
 
     init() {
