@@ -850,7 +850,7 @@ class PhysicsSystem {
 
         if (!debugMeshes) return;
 
-        const { positionMarker, velocityArrow, accelerationArrow } = debugMeshes;
+        const { positionMarker, velocityArrow } = debugMeshes;
 
         // Position Marker
         positionMarker.transform.translation.x = physicsObject.position.x;
