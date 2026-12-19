@@ -232,3 +232,60 @@ chapterExtra/chapter7i.js - Sckorpio tank top-down motion with camera follow.
 chapterExtra/chapter8e.js - Unit-vector and speed experiment.
 chapterExtra/chapter8g.js - Sckorpio mascot bow-and-arrow demonstration.
 chapterExtra/chapter12n.js - Parking challenge with AABB collision.
+
+
+
+
+
+
+Phase 1 — Physics & Motion (Chapters 01–10)
+Chapter	Topic
+01	Physics Objects & Physics Systems
+02	Linear Motion
+03	Accelerated Motion
+04	Motion Under Gravity
+05	Projectile Motion
+06	Rotational Motion
+07	Circular Motion
+08	Relative Motion
+09	Friction & Resistance
+10	Oscillatory & Harmonic Motion
+
+Phase 2 — Collision & Physical Interactions (Chapters 11–20)
+Chapter	Topic
+11	Collision Objects & Collision Systems
+12	Collision Fundamentals & Bounding Volumes
+13	AABB Collision Detection
+14	OBB Collision Detection
+15	Separating Axis Theorem (SAT)
+16	Circular Collision Detection
+17	Collision Resolution & Penetration Correction
+18	Collision Response
+19	Momentum & Impulse
+20	Bouncing & Repeated Collisions
+
+Phase 3 — Animation (Chapters 21–30)
+Chapter	Topic
+21	Animation Objects & Animation Systems
+22	Vertex Animation
+23	Transform Animation
+24	Color & Alpha Animation
+25	Texture Scrolling
+26	Sprite-Sheet Animation
+27	Animation Timing & Sequencing
+28	Physics-Driven Animation
+29	Sprite Animation States
+30	Combined Animation Systems
+
+Phase 4 — Game Development (Chapters 31–40)
+Chapter	Topic
+31	Game Objects & Game Systems
+32	Game Scene & Object Management
+33	Input & Player Controls
+34	Player Movement & Interaction
+35	Game Physics Integration
+36	Game Collision Integration
+37	Character & Sprite Animation
+38	Game Rules, Objectives & Scoring
+39	Game States & Game Flow
+40	Complete WebGL Game
