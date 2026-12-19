@@ -928,6 +928,9 @@ class GUI {
 
     createGUIFolder() {
         const physicsFolder = this.gui.addFolder("Physics");
+        physicsFolder.add(this.physicsSystem, "debugRender").name("Debug Render").onChange((value) => {
+            this.physicsSystem.setDebugRender(value);
+        });
         
         const sckorpioPhysics = this.physicsSystem.getPhysicsObject("sckorpioPhysics");
         const sckorpioPhysicsFolder = physicsFolder.addFolder("sckorpioPhysics");

@@ -6,6 +6,7 @@
    #############################################################
 */
 
+
 // =============================================================
 // SHADER
 // =============================================================
@@ -537,70 +538,119 @@ class RenderSystem {
 }
 
 // =============================================================
+// PHYSICS VECTOR
+// =============================================================
+class PhysicsVector {
+    constructor(options = {}) {
+        this.x = options.x ?? 0;
+        this.y = options.y ?? 0;
+    }
+
+    set(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    // Angle -----------------
+    get angle() {
+        return Math.atan2(this.y, this.x) * 180 / Math.PI;
+    }
+
+    set angle(value) {
+        const magnitude = this.magnitude;
+        const radians = value * Math.PI / 180;
+
+        this.x = magnitude * Math.cos(radians);
+        this.y = magnitude * Math.sin(radians);
+    }
+
+    // Magnitude -------------
+    get magnitude() {
+        return Math.hypot(this.x, this.y);
+    }
+
+    set magnitude(value) {
+        const currentMagnitude = this.magnitude;
+
+        if (currentMagnitude === 0) {
+            this.x = value; // default
+            this.y = 0;
+            return;
+        }
+
+        const scale = value / currentMagnitude;
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    // vector operations ------
+    add(vector) {
+        this.x += vector.x;
+        this.y += vector.y;
+        return this;
+    }
+
+    subtract(vector) {
+        this.x -= vector.x;
+        this.y -= vector.y;
+        return this;
+    }
+
+    multiplyScalar(value) {
+        this.x *= value;
+        this.y *= value;
+        return this;
+    }
+
+    normalize() {
+        const magnitude = this.magnitude;
+        if (magnitude > 0) {
+            this.x /= magnitude;
+            this.y /= magnitude;
+        }
+        return this;
+    }
+
+    // copy ------------------
+    copy(vector) {
+        this.x = vector.x;
+        this.y = vector.y;
+        return this;
+    }
+}
+
+// =============================================================
 // PHYSICS OBJECT
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-
-        // Position
-        this.position = {
-            x: options.position?.x ?? 0,
-            y: options.position?.y ?? 0
-        };
-
-        // Velocity
-        this.velocity = {
-            x: options.velocity?.x ?? 0,
-            y: options.velocity?.y ?? 0,
-            angle: options.velocity?.angle ?? 0,
-            speed: options.velocity?.speed ?? 0
-        };
-
-        // Initial values
-        this.initialPosition = { ...this.position };
-        this.initialVelocity = { ...this.velocity };
-
-        // meshObject attached
-        this.meshObject = null;
+        // Values
+        this.position = new PhysicsVector(options.position);
+        this.velocity = new PhysicsVector(options.velocity);
+        // Initial Values
+        this.initialPosition = new PhysicsVector(options.position);
+        this.initialVelocity = new PhysicsVector(options.velocity);
     }
 
     init() {
-        // velocity components
-        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
-        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
-    }
 
-    attachMeshObject(meshObject) {
-        this.meshObject = meshObject;
     }
 
     update(deltaTime) {
-        // velocity components
-        this.velocity.x = this.velocity.speed * Math.cos(this.velocity.angle * Math.PI / 180);
-        this.velocity.y = this.velocity.speed * Math.sin(this.velocity.angle * Math.PI / 180);
         // displacements
         const dx = this.velocity.x * deltaTime;
         const dy = this.velocity.y * deltaTime;
         // position
         this.position.x += dx;
         this.position.y += dy;
-        // speed
-        this.velocity.speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.y * this.velocity.y);
-
-        // update MeshObject (if attached)
-        if(this.meshObject) {
-            this.meshObject.transform.translation.x = this.position.x;
-            this.meshObject.transform.translation.y = this.position.y;
-            this.meshObject.transform.rotation.angle = this.velocity.angle;
-        }
     }
 
     reset() {
         // Restore initial physics values
-        Object.assign(this.position, this.initialPosition);
-        Object.assign(this.velocity, this.initialVelocity);
+        this.position.copy(this.initialPosition);
+        this.velocity.copy(this.initialVelocity);
     }
 }
 
@@ -641,12 +691,11 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             // update all physics Objects
             physicsObject.update(deltaTime);
+            // update all debug meshes of physicsObject
+            if(this.debugRender){
+                this.updateDebugMeshes(physicsObject);
+            }
         }  
-
-        // update all debug meshes of physicsObject
-        if(this.debugRender){
-            this.updateDebugMeshes();
-        }
     }
 
     reset() {
@@ -743,11 +792,11 @@ class PhysicsSystem {
             0, 0,
             length, 0,
 
-            // Upper airplane
+            // Upper arrowhead
             length, 0,
             length - headLength, headWidth,
 
-            // Lower airplane
+            // Lower arrowhead
             length, 0,
             length - headLength, -headWidth
         ]);
@@ -812,8 +861,10 @@ class PhysicsSystem {
     }
 
     updateDebugArrow(arrow, position, vector) {
-        const { x, y } = vector;
-        const magnitude = Math.hypot(x, y);
+        const x = vector.x;
+        const y = vector.y;
+        const magnitude = vector.magnitude;
+        const angle = vector.angle;
 
         // Position
         arrow.transform.translation.x = position.x;
@@ -821,7 +872,7 @@ class PhysicsSystem {
 
         // Direction
         if (magnitude > 0) {
-            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
+            arrow.transform.rotation.angle = angle;
         }
 
         // Magnitude
@@ -884,8 +935,8 @@ class GUI {
         const airplanePhysicsFolder = this.gui.addFolder("airplanePhysics");
         airplanePhysicsFolder.add(airplanePhysics.position, "x", -1000, 1000).name("positionX");
         airplanePhysicsFolder.add(airplanePhysics.position, "y", -1000, 1000).name("positionY");
-        airplanePhysicsFolder.add(airplanePhysics.velocity, "speed", 0, 2000).name("Speed");
-        airplanePhysicsFolder.add(airplanePhysics.velocity, "angle", 0, 360).name("Angle");
+        airplanePhysicsFolder.add(airplanePhysics.velocity, "magnitude", 0, 1000).name("velocityMagnitude");
+        airplanePhysicsFolder.add(airplanePhysics.velocity, "angle", -180, 180).name("velocityAngle");
     }
 
     onUpdateGUI() {
@@ -1484,9 +1535,8 @@ class App {
         // PhysicsObjects
         const airplanePhysics = new PhysicsObject({
             position: { x:100, y: 100},
-            velocity: { speed: 200, angle: 0 }
+            velocity: { x: 200, y: 0 }
         });
-        airplanePhysics.attachMeshObject(airplane);
         this.physicsSystem.addPhysicsObject("airplanePhysics",airplanePhysics);
 
         // states
@@ -1497,8 +1547,14 @@ class App {
     }
 
     updateScene() {
-        // airplane key control
+        // apply physicsObject value to meshObject
+        const airplaneMesh = this.renderSystem.getMeshObject("airplane");
         const airplanePhysics = this.physicsSystem.getPhysicsObject("airplanePhysics");
+        airplaneMesh.transform.translation.x = airplanePhysics.position.x;
+        airplaneMesh.transform.translation.y = airplanePhysics.position.y;
+        airplaneMesh.transform.rotation.angle = airplanePhysics.velocity.angle;
+
+        // airplane key control
         if(this.state.airplaneAngleUp){
             airplanePhysics.velocity.angle += 1.0;
         } else if(this.state.airplaneAngleDown){
@@ -1507,9 +1563,8 @@ class App {
 
         // camera follow airplane mesh
         const camera = this.renderSystem.camera;
-        const airplane = this.renderSystem.getMeshObject("airplane");
-        camera.positionX = airplane.transform.translation.x * camera.zoom - 300;
-        camera.positionY = airplane.transform.translation.y * camera.zoom - 400;
+        camera.positionX = airplaneMesh.transform.translation.x * camera.zoom - 300;
+        camera.positionY = airplaneMesh.transform.translation.y * camera.zoom - 400;
     }
     
     play(timeStamp) {

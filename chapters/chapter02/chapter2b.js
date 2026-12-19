@@ -538,39 +538,104 @@ class RenderSystem {
 }
 
 // =============================================================
+// PHYSICS VECTOR
+// =============================================================
+class PhysicsVector {
+    constructor(options = {}) {
+        this.x = options.x ?? 0;
+        this.y = options.y ?? 0;
+    }
+
+    set(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    // Angle -----------------
+    get angle() {
+        return Math.atan2(this.y, this.x) * 180 / Math.PI;
+    }
+
+    set angle(value) {
+        const magnitude = this.magnitude;
+        const radians = value * Math.PI / 180;
+
+        this.x = magnitude * Math.cos(radians);
+        this.y = magnitude * Math.sin(radians);
+    }
+
+    // Magnitude -------------
+    get magnitude() {
+        return Math.hypot(this.x, this.y);
+    }
+
+    set magnitude(value) {
+        const currentMagnitude = this.magnitude;
+
+        if (currentMagnitude === 0) {
+            this.x = value; // default
+            this.y = 0;
+            return;
+        }
+
+        const scale = value / currentMagnitude;
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    // vector operations ------
+    add(vector) {
+        this.x += vector.x;
+        this.y += vector.y;
+        return this;
+    }
+
+    subtract(vector) {
+        this.x -= vector.x;
+        this.y -= vector.y;
+        return this;
+    }
+
+    multiplyScalar(value) {
+        this.x *= value;
+        this.y *= value;
+        return this;
+    }
+
+    normalize() {
+        const magnitude = this.magnitude;
+        if (magnitude > 0) {
+            this.x /= magnitude;
+            this.y /= magnitude;
+        }
+        return this;
+    }
+
+    // copy ------------------
+    copy(vector) {
+        this.x = vector.x;
+        this.y = vector.y;
+        return this;
+    }
+}
+
+// =============================================================
 // PHYSICS OBJECT
 // =============================================================
 class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-
-        // Position
-        this.position = {
-            x: options.position?.x ?? 0,
-            y: options.position?.y ?? 0
-        };
-
-        // Velocity
-        this.velocity = {
-            x: options.velocity?.x ?? 0,
-            y: options.velocity?.y ?? 0
-        };
-
-        // Initial values
-        this.initialPosition = { ...this.position };
-        this.initialVelocity = { ...this.velocity };
-
-        // meshObject attached
-        this.meshObject = null;
+        // Values
+        this.position = new PhysicsVector(options.position);
+        this.velocity = new PhysicsVector(options.velocity);
+        // Initial Values
+        this.initialPosition = new PhysicsVector(options.position);
+        this.initialVelocity = new PhysicsVector(options.velocity);
     }
 
     init() {
 
-    }
-
-    attachMeshObject(meshObject) {
-        this.meshObject = meshObject;
     }
 
     update(deltaTime) {
@@ -580,17 +645,12 @@ class PhysicsObject {
         // position
         this.position.x += dx;
         this.position.y += dy;
-        // update MeshObject (if attached)
-        if(this.meshObject) {
-            this.meshObject.transform.translation.x = this.position.x;
-            this.meshObject.transform.translation.y = this.position.y;
-        }
     }
 
     reset() {
         // Restore initial physics values
-        Object.assign(this.position, this.initialPosition);
-        Object.assign(this.velocity, this.initialVelocity);
+        this.position.copy(this.initialPosition);
+        this.velocity.copy(this.initialVelocity);
     }
 }
 
@@ -631,12 +691,11 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             // update all physics Objects
             physicsObject.update(deltaTime);
+            // update all debug meshes of physicsObject
+            if(this.debugRender){
+                this.updateDebugMeshes(physicsObject);
+            }
         }  
-
-        // update all debug meshes of physicsObject
-        if(this.debugRender){
-            this.updateDebugMeshes();
-        }
     }
 
     reset() {
@@ -802,8 +861,10 @@ class PhysicsSystem {
     }
 
     updateDebugArrow(arrow, position, vector) {
-        const { x, y } = vector;
-        const magnitude = Math.hypot(x, y);
+        const x = vector.x;
+        const y = vector.y;
+        const magnitude = vector.magnitude;
+        const angle = vector.angle;
 
         // Position
         arrow.transform.translation.x = position.x;
@@ -811,7 +872,7 @@ class PhysicsSystem {
 
         // Direction
         if (magnitude > 0) {
-            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
+            arrow.transform.rotation.angle = angle;
         }
 
         // Magnitude
@@ -1442,13 +1503,22 @@ class App {
             position: { x:100, y: 100},
             velocity: { x:200, y: 100 }
         });
-        squarePhysics.attachMeshObject(square); // ATTACH MESH
         this.physicsSystem.addPhysicsObject("squarePhysics",squarePhysics);
+    }
+
+    updateScene() {
+        // apply physicsObject value to meshObject
+        const squarePhysics = this.physicsSystem.getPhysicsObject("squarePhysics");
+        const squareMesh = this.renderSystem.getMeshObject("square");
+        squareMesh.transform.translation.x = squarePhysics.position.x;
+        squareMesh.transform.translation.y = squarePhysics.position.y;
     }
     
     play(timeStamp) {
         // Clock
         this.clock.update(timeStamp);
+        // Scene System
+        this.updateScene();
         // Physics System
         this.physicsSystem.update(this.clock.deltaTime);
         // Render System
