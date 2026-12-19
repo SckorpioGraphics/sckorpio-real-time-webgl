@@ -578,7 +578,7 @@ class PhysicsObject {
     }
 
     reset() {
-
+        
     }
 }
 

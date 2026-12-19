@@ -1,8 +1,8 @@
 /* #############################################################
-   Chapter 1e: Connect Physics Object to Mesh Object
+   Chapter 1e: Reset the GUI value also
 
    Topics:
-   - Reflect the physics to mesh
+   - Reset GUI values on reset buttom
    #############################################################
 */
 
@@ -546,9 +546,76 @@ class PhysicsVector {
         this.y = options.y ?? 0;
     }
 
+    set(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    // Angle -----------------
+    get angle() {
+        return Math.atan2(this.y, this.x) * 180 / Math.PI;
+    }
+
+    set angle(value) {
+        const magnitude = this.magnitude;
+        const radians = value * Math.PI / 180;
+
+        this.x = magnitude * Math.cos(radians);
+        this.y = magnitude * Math.sin(radians);
+    }
+
+    // Magnitude -------------
+    get magnitude() {
+        return Math.hypot(this.x, this.y);
+    }
+
+    set magnitude(value) {
+        const currentMagnitude = this.magnitude;
+
+        if (currentMagnitude === 0) {
+            this.x = value; // default
+            this.y = 0;
+            return;
+        }
+
+        const scale = value / currentMagnitude;
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    // vector operations ------
+    add(vector) {
+        this.x += vector.x;
+        this.y += vector.y;
+        return this;
+    }
+
+    subtract(vector) {
+        this.x -= vector.x;
+        this.y -= vector.y;
+        return this;
+    }
+
+    multiplyScalar(value) {
+        this.x *= value;
+        this.y *= value;
+        return this;
+    }
+
+    normalize() {
+        const magnitude = this.magnitude;
+        if (magnitude > 0) {
+            this.x /= magnitude;
+            this.y /= magnitude;
+        }
+        return this;
+    }
+
+    // copy ------------------
     copy(vector) {
         this.x = vector.x;
         this.y = vector.y;
+        return this;
     }
 }
 
@@ -624,12 +691,11 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             // update all physics Objects
             physicsObject.update(deltaTime);
+            // update all debug meshes of physicsObject
+            if(this.debugRender){
+                this.updateDebugMeshes(physicsObject);
+            }
         }  
-
-        // update all debug meshes of physicsObject
-        if(this.debugRender){
-            this.updateDebugMeshes();
-        }
     }
 
     reset() {
@@ -795,8 +861,10 @@ class PhysicsSystem {
     }
 
     updateDebugArrow(arrow, position, vector) {
-        const { x, y } = vector;
-        const magnitude = Math.hypot(x, y);
+        const x = vector.x;
+        const y = vector.y;
+        const magnitude = vector.magnitude;
+        const angle = vector.angle;
 
         // Position
         arrow.transform.translation.x = position.x;
@@ -804,7 +872,7 @@ class PhysicsSystem {
 
         // Direction
         if (magnitude > 0) {
-            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
+            arrow.transform.rotation.angle = angle;
         }
 
         // Magnitude
@@ -1528,20 +1596,10 @@ class App {
         });
         this.physicsSystem.addPhysicsObject("sckorpioPhysics",sckorpioPhysics);
     }
-
-    updateScene() {
-        // apply physicsObject value to meshObject
-        const sckorpioPhysics = this.physicsSystem.getPhysicsObject("sckorpioPhysics");
-        const sckorpioMesh = this.renderSystem.getMeshObject("sckorpioMesh");
-        sckorpioMesh.transform.translation.x = sckorpioPhysics.position.x;
-        sckorpioMesh.transform.translation.y = sckorpioPhysics.position.y;
-    }
     
     play(timeStamp) {
         // Clock
         this.clock.update(timeStamp);
-        // Scene System
-        this.updateScene();
         // Physics System
         this.physicsSystem.update(this.clock.deltaTime);
         // Render System

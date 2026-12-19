@@ -1,8 +1,10 @@
 /* #############################################################
-   Chapter 1b: Rendering Debug Arrows for physics Object
+   Chapter 1b: Expanding PhysicsVector in detail
 
    Topics:
-   - Render position and speed arrows for debug
+   - Create Physics System and info
+   - Create a physics object and apply on titleMesh
+   - Linear motion Speed in X 
    #############################################################
 */
 
@@ -545,6 +547,78 @@ class PhysicsVector {
         this.x = options.x ?? 0;
         this.y = options.y ?? 0;
     }
+
+    set(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    // Angle -----------------
+    get angle() {
+        return Math.atan2(this.y, this.x) * 180 / Math.PI;
+    }
+
+    set angle(value) {
+        const magnitude = this.magnitude;
+        const radians = value * Math.PI / 180;
+
+        this.x = magnitude * Math.cos(radians);
+        this.y = magnitude * Math.sin(radians);
+    }
+
+    // Magnitude -------------
+    get magnitude() {
+        return Math.hypot(this.x, this.y);
+    }
+
+    set magnitude(value) {
+        const currentMagnitude = this.magnitude;
+
+        if (currentMagnitude === 0) {
+            this.x = value; // default
+            this.y = 0;
+            return;
+        }
+
+        const scale = value / currentMagnitude;
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    // vector operations ------
+    add(vector) {
+        this.x += vector.x;
+        this.y += vector.y;
+        return this;
+    }
+
+    subtract(vector) {
+        this.x -= vector.x;
+        this.y -= vector.y;
+        return this;
+    }
+
+    multiplyScalar(value) {
+        this.x *= value;
+        this.y *= value;
+        return this;
+    }
+
+    normalize() {
+        const magnitude = this.magnitude;
+        if (magnitude > 0) {
+            this.x /= magnitude;
+            this.y /= magnitude;
+        }
+        return this;
+    }
+
+    // copy ------------------
+    copy(vector) {
+        this.x = vector.x;
+        this.y = vector.y;
+        return this;
+    }
 }
 
 // =============================================================
@@ -554,8 +628,9 @@ class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-        // Values
+        // Position
         this.position = new PhysicsVector(options.position);
+        // Velocity
         this.velocity = new PhysicsVector(options.velocity);
     }
 
@@ -570,10 +645,12 @@ class PhysicsObject {
         // position
         this.position.x += dx;
         this.position.y += dy;
+        // log
+        console.log("position = ",this.position.x, this.position.y);
     }
 
     reset() {
-
+        
     }
 }
 
@@ -581,14 +658,8 @@ class PhysicsObject {
 // PHYSICS SYSTEM
 // =============================================================
 class PhysicsSystem {
-    constructor(options) {
-        // physics objects
+    constructor() {
         this.physicsObjects = {};
-
-        // for debugging rendering
-        this.debugRender = true;
-        this.debugMeshes = {};
-        this.renderSystem = options.renderSystem;
     }
 
     addPhysicsObject(name, physicsObject) {
@@ -603,21 +674,14 @@ class PhysicsSystem {
     init() {
         // update all physics Objects
         for(const physicsObject of Object.values(this.physicsObjects)){
-            // init physicsObject
             physicsObject.init();
-            // add debug meshes for physicObject
-            this.addDebugMeshes(physicsObject);
         }  
     }
 
     update(deltaTime) {
+        // update all physics Objects
         for(const physicsObject of Object.values(this.physicsObjects)){
-            // update all physics Objects
             physicsObject.update(deltaTime);
-            // update all debug meshes of physicsObject
-            if(this.debugRender){
-                this.updateDebugMeshes(physicsObject);
-            }
         }  
     }
 
@@ -626,189 +690,6 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             physicsObject.reset();
         }  
-    }
-
-    // =============================================================
-    // DEBUG RENDERING
-    // =============================================================
-    
-    addDebugMeshes(physicsObject) {
-        const name = physicsObject.name;
-
-        this.debugMeshes[name] = {
-            positionMarker: this.createPositionMarkerMesh(
-                `${name}_positionMarker`,
-                {
-                    color: [0.0, 0.0, 0.0, 1.0]     // Black
-                }
-            ),
-
-            velocityArrow: this.createVectorArrowMesh(
-                `${name}_velocityArrow`,
-                {
-                    color: [1.0, 0.0, 0.0, 1.0]     // Red
-                }
-            )
-        };
-
-        this.updateDebugMesh(name, physicsObject);
-    }
-
-    createPositionMarkerMesh(name, options = {}) {
-        const size = options.size ?? 10;
-
-        const vertices = new Float32Array([
-            // Horizontal line
-            -size, 0,
-             size, 0,
-
-            // Vertical line
-             0, -size,
-             0,  size
-        ]);
-
-        const marker = new MeshObject({
-            enabled: true,
-            renderOrder: 99,
-
-            shader: this.renderSystem.getShader("basicShader"),
-
-            vertexData: vertices,
-
-            vertexBufferLayout: [
-                {
-                    attribute: "position",
-                    size: 2,
-                    type: "FLOAT",
-                    normalized: false,
-                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
-                    offset: 0
-                }
-            ],
-
-            transform: {
-                translation: { x: 0, y: 0 },
-                rotation: { angle: 0 },
-                scale: { x: 1, y: 1 }
-            },
-
-            uniforms: {
-                color: options.color ?? [0.0, 0.0, 0.0, 1.0]
-            },
-
-            drawMode: "LINES",
-            drawCount: 4
-        });
-
-        this.renderSystem.addMeshObject(name, marker);
-
-        return marker;
-    }
-
-    createVectorArrowMesh(name, options = {}) {
-        const length = options.length ?? 100;
-        const headLength = options.headLength ?? 18;
-        const headWidth = options.headWidth ?? 9;
-
-        const vertices = new Float32Array([
-            // Arrow shaft
-            0, 0,
-            length, 0,
-
-            // Upper arrowhead
-            length, 0,
-            length - headLength, headWidth,
-
-            // Lower arrowhead
-            length, 0,
-            length - headLength, -headWidth
-        ]);
-
-        const arrow = new MeshObject({
-            enabled: true,
-            renderOrder: 99,
-
-            shader: this.renderSystem.getShader("basicShader"),
-
-            vertexData: vertices,
-
-            vertexBufferLayout: [
-                {
-                    attribute: "position",
-                    size: 2,
-                    type: "FLOAT",
-                    normalized: false,
-                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
-                    offset: 0
-                }
-            ],
-
-            transform: {
-                translation: { x: 0, y: 0 },
-                rotation: { angle: 0 },
-                scale: { x: 1, y: 1 }
-            },
-
-            uniforms: {
-                color: options.color ?? [1.0, 0.0, 0.0, 1.0]
-            },
-
-            drawMode: "LINES",
-            drawCount: 6
-        });
-
-        this.renderSystem.addMeshObject(name, arrow);
-
-        return arrow;
-    }
-
-    updateDebugMeshes() {
-        for (const [name, physicsObject] of Object.entries(this.physicsObjects)) {
-            this.updateDebugMesh(name, physicsObject);
-        }
-    }
-
-    updateDebugMesh(name, physicsObject) {
-        const debugMeshes = this.debugMeshes[name];
-
-        if (!debugMeshes) return;
-
-        const { positionMarker, velocityArrow, accelerationArrow } = debugMeshes;
-
-        // Position Marker
-        positionMarker.transform.translation.x = physicsObject.position.x;
-        positionMarker.transform.translation.y = physicsObject.position.y;
-
-        // Velocity Arrow
-        this.updateDebugArrow(velocityArrow, physicsObject.position, physicsObject.velocity);
-    }
-
-    updateDebugArrow(arrow, position, vector) {
-        const { x, y } = vector;
-        const magnitude = Math.hypot(x, y);
-
-        // Position
-        arrow.transform.translation.x = position.x;
-        arrow.transform.translation.y = position.y;
-
-        // Direction
-        if (magnitude > 0) {
-            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
-        }
-
-        // Magnitude
-        arrow.transform.scale.x = magnitude / 100;
-
-        // Visibility
-        arrow.enabled = magnitude > 0;
-    }
-
-    setDebugRender(debugRender) {
-        this.debugRender = debugRender;
-        for (const [name, debugMeshes] of Object.entries(this.debugMeshes)) {
-            debugMeshes.positionMarker.enabled = debugRender;
-            debugMeshes.velocityArrow.enabled = debugRender;
-        }
     }
 }
 
@@ -1047,15 +928,11 @@ class App {
     init() {
         this.clock = new Clock();
         this.renderSystem = new RenderSystem();
-        this.physicsSystem = new PhysicsSystem({
-            renderSystem: this.renderSystem
-        });
+        this.physicsSystem = new PhysicsSystem();
         this.createShaders();
         this.createTextures();
         this.createBaseScene();
         this.createScene();
-        
-        this.physicsSystem.init();
         this.renderSystem.init();
 
         this.gui = new GUI({

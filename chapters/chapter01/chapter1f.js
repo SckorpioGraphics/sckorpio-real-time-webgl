@@ -1,9 +1,8 @@
 /* #############################################################
-   Chapter 1f: Clean GUI for Physics
+   Chapter 1f: use Magnitude and Angle for Vector
 
    Topics:
-   - Add button to enable disable physics Debug
-   - Remove transform GUI
+   - Use GUI for Magnitude and Angle
    #############################################################
 */
 
@@ -547,9 +546,76 @@ class PhysicsVector {
         this.y = options.y ?? 0;
     }
 
+    set(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    // Angle -----------------
+    get angle() {
+        return Math.atan2(this.y, this.x) * 180 / Math.PI;
+    }
+
+    set angle(value) {
+        const magnitude = this.magnitude;
+        const radians = value * Math.PI / 180;
+
+        this.x = magnitude * Math.cos(radians);
+        this.y = magnitude * Math.sin(radians);
+    }
+
+    // Magnitude -------------
+    get magnitude() {
+        return Math.hypot(this.x, this.y);
+    }
+
+    set magnitude(value) {
+        const currentMagnitude = this.magnitude;
+
+        if (currentMagnitude === 0) {
+            this.x = value; // default
+            this.y = 0;
+            return;
+        }
+
+        const scale = value / currentMagnitude;
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    // vector operations ------
+    add(vector) {
+        this.x += vector.x;
+        this.y += vector.y;
+        return this;
+    }
+
+    subtract(vector) {
+        this.x -= vector.x;
+        this.y -= vector.y;
+        return this;
+    }
+
+    multiplyScalar(value) {
+        this.x *= value;
+        this.y *= value;
+        return this;
+    }
+
+    normalize() {
+        const magnitude = this.magnitude;
+        if (magnitude > 0) {
+            this.x /= magnitude;
+            this.y /= magnitude;
+        }
+        return this;
+    }
+
+    // copy ------------------
     copy(vector) {
         this.x = vector.x;
         this.y = vector.y;
+        return this;
     }
 }
 
@@ -625,12 +691,11 @@ class PhysicsSystem {
         for(const physicsObject of Object.values(this.physicsObjects)){
             // update all physics Objects
             physicsObject.update(deltaTime);
+            // update all debug meshes of physicsObject
+            if(this.debugRender){
+                this.updateDebugMeshes(physicsObject);
+            }
         }  
-
-        // update all debug meshes of physicsObject
-        if(this.debugRender){
-            this.updateDebugMeshes();
-        }
     }
 
     reset() {
@@ -796,8 +861,10 @@ class PhysicsSystem {
     }
 
     updateDebugArrow(arrow, position, vector) {
-        const { x, y } = vector;
-        const magnitude = Math.hypot(x, y);
+        const x = vector.x;
+        const y = vector.y;
+        const magnitude = vector.magnitude;
+        const angle = vector.angle;
 
         // Position
         arrow.transform.translation.x = position.x;
@@ -805,7 +872,7 @@ class PhysicsSystem {
 
         // Direction
         if (magnitude > 0) {
-            arrow.transform.rotation.angle = Math.atan2(y, x) * 180 / Math.PI;
+            arrow.transform.rotation.angle = angle;
         }
 
         // Magnitude
@@ -859,17 +926,21 @@ class GUI {
     }
 
     createGUIFolder() {
-        const physicsFolder = this.gui.addFolder("Physics");
-        physicsFolder.add(this.physicsSystem, "debugRender").name("Debug Render").onChange((value) => {
-            this.physicsSystem.setDebugRender(value);
-        });
+        const sckorpioMesh = this.renderSystem.getMeshObject("sckorpioMesh");
+        const sckorpioMeshFolder = this.gui.addFolder("sckorpioMesh");
+        const sckorpioMeshTransformFolder = sckorpioMeshFolder.addFolder("Transform");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.translation, "x", -1000, 1000).name("translationX");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.translation, "y", -1000, 1000).name("translationY");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.rotation, "angle", 0, 360).name("rotation");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.scale, "x", -5, 5).name("scaleX");
+        sckorpioMeshTransformFolder.add(sckorpioMesh.transform.scale, "y", -5, 5).name("scaleY");
 
         const sckorpioPhysics = this.physicsSystem.getPhysicsObject("sckorpioPhysics");
         const sckorpioPhysicsFolder = this.gui.addFolder("sckorpioPhysics");
         sckorpioPhysicsFolder.add(sckorpioPhysics.position, "x", -1000, 1000).name("positionX");
         sckorpioPhysicsFolder.add(sckorpioPhysics.position, "y", -1000, 1000).name("positionY");
-        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "x", -1000, 1000).name("velocityX");
-        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "y", -1000, 1000).name("velocityY");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "magnitude", 0, 1000).name("velocityMagnitude");
+        sckorpioPhysicsFolder.add(sckorpioPhysics.velocity, "angle", -180, 180).name("velocityAngle");
     }
 
     onUpdateGUI() {
@@ -1525,20 +1596,10 @@ class App {
         });
         this.physicsSystem.addPhysicsObject("sckorpioPhysics",sckorpioPhysics);
     }
-
-    updateScene() {
-        // apply physicsObject value to meshObject
-        const sckorpioPhysics = this.physicsSystem.getPhysicsObject("sckorpioPhysics");
-        const sckorpioMesh = this.renderSystem.getMeshObject("sckorpioMesh");
-        sckorpioMesh.transform.translation.x = sckorpioPhysics.position.x;
-        sckorpioMesh.transform.translation.y = sckorpioPhysics.position.y;
-    }
     
     play(timeStamp) {
         // Clock
         this.clock.update(timeStamp);
-        // Scene System
-        this.updateScene();
         // Physics System
         this.physicsSystem.update(this.clock.deltaTime);
         // Render System
