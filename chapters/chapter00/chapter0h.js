@@ -893,11 +893,15 @@ class App {
                 precision mediump float;
 
                 uniform sampler2D u_texture;
+                uniform vec2 u_uvOffset;
+                uniform vec2 u_uvScale;
+
                 in vec2 v_texCoord;
                 out vec4 out_color;
 
                 void main() {
-                    out_color = texture(u_texture, v_texCoord);
+                    vec2 finalUV = v_texCoord * u_uvScale + u_uvOffset;
+                    out_color = texture(u_texture, finalUV);
                 }
             `,
             attributes: { 
@@ -932,7 +936,17 @@ class App {
                     variable: "u_texture",
                     type: "sampler2D",
                     location: null
-                }
+                },
+                uvScale: {
+                    variable: "u_uvScale",
+                    type: "vec2",
+                    location: null
+                },
+                uvOffset: {
+                    variable: "u_uvOffset",
+                    type: "vec2",
+                    location: null
+                },
             },
 
         });
