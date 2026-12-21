@@ -700,7 +700,8 @@ class PhysicsObject {
         this.velocity.copy(this.initialVelocity);
         this.acceleration.copy(this.initialAcceleration);
         this.angularVelocity = this.initialAngularVelocity;
-        this.angle = this.intialAngle;
+        this.angle = this.initialAngle;
+        this.angularAcceleration = this.initialAngularAcceleration;
     }
 }
 
