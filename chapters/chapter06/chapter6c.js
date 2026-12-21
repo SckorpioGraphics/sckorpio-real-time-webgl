@@ -1,8 +1,8 @@
 /* #############################################################
-   Chapter 6c: Introduce Angular Acceleration
-
+   Chapter 6c: Add Keycontrols on Arrow Head
    Topics:
-   - Update angular velocity with angular acceleration
+   - W,S for Acceleration/Deaccleration
+   - A,D for angle turning
    #############################################################
 */
 
@@ -645,23 +645,14 @@ class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-        // Linear Motion
+        // Values
         this.position = new PhysicsVector(options.position);
         this.velocity = new PhysicsVector(options.velocity);
         this.acceleration = new PhysicsVector(options.acceleration);
-        // Angular motion
-        this.angle = options.angle ?? 0;
-        this.angularVelocity = options.angularVelocity ?? 0;
-        this.angularAcceleration = options.angularAcceleration ?? 0;
-
-        // Initial Linear Values
+        // Initial Values
         this.initialPosition = new PhysicsVector(options.position);
         this.initialVelocity = new PhysicsVector(options.velocity);
         this.initialAcceleration = new PhysicsVector(options.acceleration);
-        // Initial Angular Values
-        this.initialAngle = this.angle;
-        this.initialAngularVelocity = this.angularVelocity;
-        this.initialAngularAcceleration = this.angularAcceleration;
     }
 
     init() {
@@ -669,7 +660,6 @@ class PhysicsObject {
     }
 
     update(deltaTime) {
-        // Linear----------
         // d(velocity)
         const vx = this.acceleration.x * deltaTime;
         const vy = this.acceleration.y * deltaTime;
@@ -682,16 +672,6 @@ class PhysicsObject {
         // position
         this.position.x += dx;
         this.position.y += dy;
-
-        // Angular-----------
-        // d(angularVelocity)
-        const vr = this.angularAcceleration * deltaTime;
-        // angular velocity
-        this.angularVelocity += vr;
-        // angular Displacement
-        const dr = this.angularVelocity * deltaTime;
-        // angle
-        this.angle += dr;
     }
 
     reset() {
@@ -699,8 +679,6 @@ class PhysicsObject {
         this.position.copy(this.initialPosition);
         this.velocity.copy(this.initialVelocity);
         this.acceleration.copy(this.initialAcceleration);
-        this.angularVelocity = this.initialAngularVelocity;
-        this.angle = this.intialAngle;
     }
 }
 
@@ -989,13 +967,14 @@ class GUI {
             this.physicsSystem.setDebugRender(value);
         });
 
-        const squarePhysics = this.physicsSystem.getPhysicsObject("squarePhysics");
-        const squarePhysicsFolder = this.gui.addFolder("squarePhysics");
-        squarePhysicsFolder.add(squarePhysics.position, "x", -1000, 1000).name("positionX");
-        squarePhysicsFolder.add(squarePhysics.position, "y", -1000, 1000).name("positionY");
-        squarePhysicsFolder.add(squarePhysics, "angle", -1000, 1000).name("angle");
-        squarePhysicsFolder.add(squarePhysics, "angularVelocity", -1000, 1000).name("angularVelocity");
-        squarePhysicsFolder.add(squarePhysics, "angularAcceleration", -1000, 1000).name("angularAcceleration");
+        const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
+        const arrowHeadPhysicsFolder = this.gui.addFolder("arrowHeadPhysics");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "x", -1000, 1000).name("positionX");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "y", -1000, 1000).name("positionY");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "magnitude", 0, 1000).name("velocityMagnitude");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "angle", -180, 180).name("velocityAngle");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.acceleration, "magnitude", 0, 1000).name("acc. Magnitude");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.acceleration, "angle", -180, 180).name("acc. Angle");
     }
 
     onUpdateGUI() {
@@ -1011,6 +990,7 @@ class GUI {
 
 class KeyControls {
     constructor(options = {}) {
+        this.sceneSystem = options.sceneSystem;
         this.renderSystem = options.renderSystem;
         this.createKeyEvents();
     }
@@ -1038,6 +1018,22 @@ class KeyControls {
                 case "_":
                     this.renderSystem.camera.state.zoomOut = true;
                     break;
+                case "A":
+                case "a":
+                    this.sceneSystem.state.arrowHeadAngleUp = true;
+                    break;
+                case "D":
+                case "d":
+                    this.sceneSystem.state.arrowHeadAngleDown = true;
+                    break;
+                case "W":
+                case "w":
+                    this.sceneSystem.state.arrowHeadSpeedUp = true;
+                    break;
+                case "S":
+                case "s":
+                    this.sceneSystem.state.arrowHeadSpeedDown = true;
+                    break;
                 default:
             }
         });
@@ -1063,6 +1059,22 @@ class KeyControls {
                 case "-":
                 case "_":
                     this.renderSystem.camera.state.zoomOut = false;
+                    break;
+                case "A":
+                case "a":
+                    this.sceneSystem.state.arrowHeadAngleUp = false;
+                    break;
+                case "D":
+                case "d":
+                    this.sceneSystem.state.arrowHeadAngleDown = false;
+                    break;
+                case "W":
+                case "w":
+                    this.sceneSystem.state.arrowHeadSpeedUp = false;
+                    break;
+                case "S":
+                case "s":
+                    this.sceneSystem.state.arrowHeadSpeedDown = false;
                     break;
                 default:
             }
@@ -1186,6 +1198,7 @@ class App {
         this.physicsSystem = null;
         this.gui = null;
         this.keyControls = null;
+        this.state = null;
         this.init();
         this.play();
     }
@@ -1211,6 +1224,7 @@ class App {
         });
 
         this.keyControls = new KeyControls({
+            sceneSystem: this,
             renderSystem: this.renderSystem
         });
     }
@@ -1519,30 +1533,29 @@ class App {
 
     createScene() {
         // Mesh Objects
-        const square = new MeshObject({
+        const arrowHead = new MeshObject({
             shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
             vertexData: new Float32Array([
                 /*
-                    v3--------v2
-                    |       / |
-                    |     /   |
-                    |   /     |
-                    | /       |
-                    v0________v1
+                        v2\--__
+                           \    --__     
+                            v1-----_v0
+                           /    __-      
+                        v3/__--- 
                 */
                 
                 // Position 
-                -100, -100,
-                100,  -100,
-                100,   100,
-                -100,  100,
+                100,    0,   //point
+                -50,    0,   // center
+                -100, 100,   // Left wing
+                -100, -100,  // Right Wing
             ]),
 
             indexData: new Uint16Array([
                 0, 1, 2,
-                0, 2, 3
+                0, 1, 3
             ]),
 
             vertexBufferLayout: [
@@ -1569,24 +1582,54 @@ class App {
             drawMode: "TRIANGLES",
             drawType: "UNSIGNED_SHORT"
         });
-        this.renderSystem.addMeshObject("square",square);
+        this.renderSystem.addMeshObject("arrowHead",arrowHead);
 
         // PhysicsObjects
-        const squarePhysics = new PhysicsObject({
+        const arrowHeadPhysics = new PhysicsObject({
             position: { x:100, y: 100},
-            angle: 30,
-            angularVelocity: 15,
+            velocity: { x:200, y: 0 },
+            acceleration: { x:100, y: 0}
         });
-        this.physicsSystem.addPhysicsObject("squarePhysics",squarePhysics);
+        this.physicsSystem.addPhysicsObject("arrowHeadPhysics",arrowHeadPhysics);
+
+        // States
+        this.state = {
+            arrowHeadAngleUp: false,
+            arrowHeadAngleDown: false,
+            arrowHeadSpeedUp: false,
+            arrowHeadSpeedDown: false
+        }
     }
 
     updateScene() {
         // apply physicsObject value to meshObject
-        const squarePhysics = this.physicsSystem.getPhysicsObject("squarePhysics");
-        const squareMesh = this.renderSystem.getMeshObject("square");
-        squareMesh.transform.translation.x = squarePhysics.position.x;
-        squareMesh.transform.translation.y = squarePhysics.position.y;
-        squareMesh.transform.rotation.angle = squarePhysics.angle;
+        const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
+        const arrowHeadMesh = this.renderSystem.getMeshObject("arrowHead");
+        arrowHeadMesh.transform.translation.x = arrowHeadPhysics.position.x;
+        arrowHeadMesh.transform.translation.y = arrowHeadPhysics.position.y;
+        arrowHeadMesh.transform.rotation.angle = arrowHeadPhysics.velocity.angle;
+
+        // make arrowhead acceleration angle follow velocity angle
+        arrowHeadPhysics.acceleration.angle = arrowHeadPhysics.velocity.angle;
+
+        // keyControls
+        if(this.state.arrowHeadAngleUp){
+            arrowHeadPhysics.velocity.angle += 1.0;
+        } else if(this.state.arrowHeadAngleDown){
+            arrowHeadPhysics.velocity.angle -= 1.0;
+        } 
+        
+        if(this.state.arrowHeadSpeedUp || this.state.arrowHeadSpeedDown){
+            arrowHeadPhysics.acceleration.magnitude = 400.0;
+            if(this.state.arrowHeadSpeedUp){
+                arrowHeadPhysics.acceleration.angle = arrowHeadPhysics.velocity.angle;
+            } else if(this.state.arrowHeadSpeedDown){
+                arrowHeadPhysics.acceleration.angle = arrowHeadPhysics.velocity.angle + 180;
+            }
+        } else {
+            arrowHeadPhysics.acceleration.magnitude = 0.0;
+            arrowHeadPhysics.acceleration.angle = 0.0;
+        }
     }
     
     play(timeStamp) {
