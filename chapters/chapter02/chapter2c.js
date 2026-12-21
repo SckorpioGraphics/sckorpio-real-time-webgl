@@ -120,15 +120,30 @@ class Shader {
 // =============================================================
 class Texture {
     constructor(options) {
+        // file path
         this.filePath = options.filePath;
+        // Texture wrapping state
+        this.wrapS = options.wrapS ?? "REPEAT";
+        this.wrapT = options.wrapT ?? "REPEAT";
+        // Texture filtering state
+        this.minFilter = options.minFilter ?? "LINEAR";
+        this.magFilter = options.magFilter ?? "LINEAR";
+        // gpu resources
         this.handle = null;
         this.image = null;
         this.loaded = false;
     }
 
     bind(gl, textureUnit = 0) {
+        // bind texture
         gl.activeTexture(gl.TEXTURE0 + textureUnit);
         gl.bindTexture(gl.TEXTURE_2D, this.handle);
+        // Set wrapping
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl[this.wrapS]);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl[this.wrapT]);
+        // Set Filtering
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl[this.minFilter]);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl[this.magFilter]);
     }
 
     init(gl) {
@@ -149,9 +164,6 @@ class Texture {
             new Uint8Array([82, 161, 171, 255])
         );
 
-        // No mipmaps yet.
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-
         this.image = new Image();
 
         this.image.onload = () => {
@@ -167,6 +179,9 @@ class Texture {
                 gl.UNSIGNED_BYTE,
                 this.image
             );
+
+            // Generate mipmap levels from the loaded texture
+            gl.generateMipmap(gl.TEXTURE_2D);
 
             this.loaded = true;
             console.log("Texture loaded:", this.filePath);
@@ -303,7 +318,8 @@ class MeshObject {
 
         // Transforms
         this.transform = new Transform(options.transform);
-
+        // UV Transforms
+        this.uvTransform = options.uvTransform ?? { uvOffset: [0.0,0.0], uvScale: [1.0,1.0]};
         // Uniforms
         this.uniforms = options.uniforms ?? {};
 
@@ -375,7 +391,11 @@ class MeshObject {
         if (!this.texture) return;
 
         this.texture.bind(gl, 0);
+        // set texture
         this.shader.setUniform(gl, "texture", 0);
+        // set uv scale and offset
+        this.shader.setUniform(gl, "uvOffset", this.uvTransform.uvOffset);
+        this.shader.setUniform(gl, "uvScale", this.uvTransform.uvScale);
     }
 
     draw(gl) {
