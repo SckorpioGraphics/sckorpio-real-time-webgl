@@ -1,10 +1,11 @@
 /* #############################################################
-   Chapter 6e: Apply Rotational Motion on Helicopter Rotor + Body
+   Chapter 6e: Add Perpendicular Acceleration on ArrowHead
 
    Topics:
-   - Update angular velocity with angular acceleration
+   - Introducing Circular Motion concept
    #############################################################
 */
+
 
 // =============================================================
 // SHADER
@@ -645,23 +646,14 @@ class PhysicsObject {
     constructor(options = {}) {
         // Info
         this.name = options.name ?? "physicsObject";
-        // Linear Motion
+        // Values
         this.position = new PhysicsVector(options.position);
         this.velocity = new PhysicsVector(options.velocity);
         this.acceleration = new PhysicsVector(options.acceleration);
-        // Angular motion
-        this.angle = options.angle ?? 0;
-        this.angularVelocity = options.angularVelocity ?? 0;
-        this.angularAcceleration = options.angularAcceleration ?? 0;
-
-        // Initial Linear Values
+        // Initial Values
         this.initialPosition = new PhysicsVector(options.position);
         this.initialVelocity = new PhysicsVector(options.velocity);
         this.initialAcceleration = new PhysicsVector(options.acceleration);
-        // Initial Angular Values
-        this.initialAngle = this.angle;
-        this.initialAngularVelocity = this.angularVelocity;
-        this.initialAngularAcceleration = this.angularAcceleration;
     }
 
     init() {
@@ -669,7 +661,6 @@ class PhysicsObject {
     }
 
     update(deltaTime) {
-        // Linear----------
         // d(velocity)
         const vx = this.acceleration.x * deltaTime;
         const vy = this.acceleration.y * deltaTime;
@@ -682,16 +673,6 @@ class PhysicsObject {
         // position
         this.position.x += dx;
         this.position.y += dy;
-
-        // Angular-----------
-        // d(angularVelocity)
-        const vr = this.angularAcceleration * deltaTime;
-        // angular velocity
-        this.angularVelocity += vr;
-        // angular Displacement
-        const dr = this.angularVelocity * deltaTime;
-        // angle
-        this.angle += dr;
     }
 
     reset() {
@@ -699,9 +680,6 @@ class PhysicsObject {
         this.position.copy(this.initialPosition);
         this.velocity.copy(this.initialVelocity);
         this.acceleration.copy(this.initialAcceleration);
-        this.angularVelocity = this.initialAngularVelocity;
-        this.angle = this.initialAngle;
-        this.angularAcceleration = this.initialAngularAcceleration;
     }
 }
 
@@ -990,13 +968,14 @@ class GUI {
             this.physicsSystem.setDebugRender(value);
         });
 
-        const helicopterRotorPhysics = this.physicsSystem.getPhysicsObject("helicopterRotorPhysics");
-        const helicopterRotorPhysicsFolder = this.gui.addFolder("helicopterRotorPhysics");
-        helicopterRotorPhysicsFolder.add(helicopterRotorPhysics.position, "x", -1000, 1000).name("positionX");
-        helicopterRotorPhysicsFolder.add(helicopterRotorPhysics.position, "y", -1000, 1000).name("positionY");
-        helicopterRotorPhysicsFolder.add(helicopterRotorPhysics, "angle", -1000, 1000).name("angle");
-        helicopterRotorPhysicsFolder.add(helicopterRotorPhysics, "angularVelocity", -1000, 1000).name("angularVelocity");
-        helicopterRotorPhysicsFolder.add(helicopterRotorPhysics, "angularAcceleration", -1000, 1000).name("angularAcceleration");
+        const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
+        const arrowHeadPhysicsFolder = this.gui.addFolder("arrowHeadPhysics");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "x", -1000, 1000).name("positionX");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.position, "y", -1000, 1000).name("positionY");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "magnitude", 0, 1000).name("velocityMagnitude");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.velocity, "angle", -180, 180).name("velocityAngle");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.acceleration, "magnitude", 0, 1000).name("acc. Magnitude");
+        arrowHeadPhysicsFolder.add(arrowHeadPhysics.acceleration, "angle", -180, 180).name("acc. Angle");
     }
 
     onUpdateGUI() {
@@ -1364,16 +1343,6 @@ class App {
 
     createTextures() {
         // Textures
-        const helicopterBodyTexture = new Texture({
-            filePath: "chapters/chapter06/assets/helicopterBody_Texture.png"
-        });
-        const helicopterRotorTexture = new Texture({
-            filePath: "chapters/chapter06/assets/helicopterRotor_Texture.png"
-        });
-
-        // Add to RenderSystem
-        this.renderSystem.addTexture("helicopterBodyTexture",helicopterBodyTexture);
-        this.renderSystem.addTexture("helicopterRotorTexture",helicopterRotorTexture);
     }
 
     createGrid() {
@@ -1530,31 +1499,29 @@ class App {
 
     createScene() {
         // Mesh Objects
-        const helicopterBodyMesh = new MeshObject({
-            shader: this.renderSystem.getShader("textureShader"),
-            texture: this.renderSystem.getTexture("helicopterBodyTexture"),
+        const arrowHead = new MeshObject({
+            shader: this.renderSystem.getShader("basicShader"),
 
             // CPU DATA
             vertexData: new Float32Array([
                 /*
-                    v3--------v2
-                    |       / |
-                    |     /   |
-                    |   /     |
-                    | /       |
-                    v0________v1
+                        v2\--__
+                           \    --__     
+                            v1-----_v0
+                           /    __-      
+                        v3/__--- 
                 */
                 
-                // Position    // UV
-                -100, -100,     0, 0,
-                100,  -100,     1, 0,
-                100,   100,     1, 1,
-                -100,  100,     0, 1,
+                // Position 
+                100,    0,   //point
+                -50,    0,   // center
+                -100, 100,   // Left wing
+                -100, -100,  // Right Wing
             ]),
 
             indexData: new Uint16Array([
                 0, 1, 2,
-                0, 2, 3
+                0, 1, 3
             ]),
 
             vertexBufferLayout: [
@@ -1563,23 +1530,15 @@ class App {
                     size: 2,
                     type: "FLOAT",
                     normalized: false,
-                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
+                    stride: 2 * Float32Array.BYTES_PER_ELEMENT,
                     offset: 0 * Float32Array.BYTES_PER_ELEMENT
-                },
-                {
-                    attribute: "texCoord",
-                    size: 2,
-                    type: "FLOAT",
-                    normalized: false,
-                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
-                    offset: 2 * Float32Array.BYTES_PER_ELEMENT
                 }
             ],
 
             transform: {
                 translation: {x: 100, y: 100},
                 rotation: {angle: 0},
-                scale: {x: 3.0, y: 1.5}
+                scale: {x: 1.0, y: 1.0}
             },
 
             uniforms: {
@@ -1589,84 +1548,27 @@ class App {
             drawMode: "TRIANGLES",
             drawType: "UNSIGNED_SHORT"
         });
-        const helicopterRotorMesh = new MeshObject({
-            shader: this.renderSystem.getShader("textureShader"),
-            texture: this.renderSystem.getTexture("helicopterRotorTexture"),
-
-            // CPU DATA
-            vertexData: new Float32Array([
-                /*
-                    v3--------v2
-                    |       / |
-                    |     /   |
-                    |   /     |
-                    | /       |
-                    v0________v1
-                */
-                
-                // Position    // UV
-                -100, -100,     0, 0,
-                100,  -100,     1, 0,
-                100,   100,     1, 1,
-                -100,  100,     0, 1,
-            ]),
-
-            indexData: new Uint16Array([
-                0, 1, 2,
-                0, 2, 3
-            ]),
-
-            vertexBufferLayout: [
-                {
-                    attribute: "position",
-                    size: 2,
-                    type: "FLOAT",
-                    normalized: false,
-                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
-                    offset: 0 * Float32Array.BYTES_PER_ELEMENT
-                },
-                {
-                    attribute: "texCoord",
-                    size: 2,
-                    type: "FLOAT",
-                    normalized: false,
-                    stride: 4 * Float32Array.BYTES_PER_ELEMENT,
-                    offset: 2 * Float32Array.BYTES_PER_ELEMENT
-                }
-            ],
-
-            transform: {
-                translation: {x: 100, y: 100},
-                rotation: {angle: 0},
-                scale: {x: 1.4, y: 1.4}
-            },
-
-            uniforms: {
-                color: [0.39, 0.33, 0.58, 1.0] // Sckorpio Purple
-            },
-
-            drawMode: "TRIANGLES",
-            drawType: "UNSIGNED_SHORT"
-        });
-        this.renderSystem.addMeshObject("helicopterBodyMesh",helicopterBodyMesh);
-        this.renderSystem.addMeshObject("helicopterRotorMesh",helicopterRotorMesh);
+        this.renderSystem.addMeshObject("arrowHead",arrowHead);
 
         // PhysicsObjects
-        const helicopterRotorPhysics = new PhysicsObject({
-            position: { x:150, y: 100},
-            angle: 0,
-            angularVelocity: 50,
+        const arrowHeadPhysics = new PhysicsObject({
+            position: { x:100, y: 100},
+            velocity: { x:200, y: 0 },
+            acceleration: { x:0, y: 100}
         });
-        this.physicsSystem.addPhysicsObject("helicopterRotorPhysics",helicopterRotorPhysics);
+        this.physicsSystem.addPhysicsObject("arrowHeadPhysics",arrowHeadPhysics);
     }
 
     updateScene() {
         // apply physicsObject value to meshObject
-        const helicopterRotorPhysics = this.physicsSystem.getPhysicsObject("helicopterRotorPhysics");
-        const helicopterRotorMesh = this.renderSystem.getMeshObject("helicopterRotorMesh");
-        helicopterRotorMesh.transform.translation.x = helicopterRotorPhysics.position.x;
-        helicopterRotorMesh.transform.translation.y = helicopterRotorPhysics.position.y;
-        helicopterRotorMesh.transform.rotation.angle = helicopterRotorPhysics.angle;
+        const arrowHeadPhysics = this.physicsSystem.getPhysicsObject("arrowHeadPhysics");
+        const arrowHeadMesh = this.renderSystem.getMeshObject("arrowHead");
+        arrowHeadMesh.transform.translation.x = arrowHeadPhysics.position.x;
+        arrowHeadMesh.transform.translation.y = arrowHeadPhysics.position.y;
+        arrowHeadMesh.transform.rotation.angle = arrowHeadPhysics.velocity.angle;
+
+        // make arrowhead acceleration angle Perpendicular to velocity angle
+        arrowHeadPhysics.acceleration.angle = arrowHeadPhysics.velocity.angle + 90;
     }
     
     play(timeStamp) {
