@@ -234,58 +234,77 @@ chapterExtra/chapter8g.js - Sckorpio mascot bow-and-arrow demonstration.
 chapterExtra/chapter12n.js - Parking challenge with AABB collision.
 
 
+//###############################################################################
 
+Part A — Physics & Motion (Chapters 1–20)
+Chapters 1–3 completed
+Chapter	Title
+01	Physics Objects/Systems                 : SckorpioMascot    : TitleBanner
+02	Linear Motion                           : Airplane          : Clouds
+03	Accelerated Motion                      : Car               : Roads
+04	Gravity Motion                          : Rocket            : SpaceCenter
+05	Projectile Motion                       : Tank              : Border
+06	Rotational Motion                       : Helicopter        : BattleField
+07	Circular Motion                         : Race Car          : CircularTrack
+08	Periodic Motion                         : Helicopter        : 
+09	Harmonic Motion                         : ??                : 
+10	Relative Motion                         : Train             : BikeonTrain
 
+11	Forces & Newton's Laws                  : SckorpioMascot
+12	Equilibrium & Free-Body Diagrams        : 
+13	Gravity & Gravitation                   :
+14	Friction & Resistance                   :
+15	Work, Energy & Power
+16	Momentum & Impulse
+17	Rotational Dynamics
+18	Angular Momentum
+19	Circular Dynamics
+20	Oscillatory Dynamics
 
-
-Phase 1 — Physics & Motion (Chapters 01–10)
-Chapter	Topic
-01	Physics Objects & Physics Systems
-02	Linear Motion
-03	Accelerated Motion
-04	Motion Under Gravity
-05	Projectile Motion
-06	Rotational Motion
-07	Circular Motion
-08	Relative Motion
-09	Friction & Resistance
-10	Oscillatory & Harmonic Motion
-
-Phase 2 — Collision & Physical Interactions (Chapters 11–20)
-Chapter	Topic
-11	Collision Objects & Collision Systems
-12	Collision Fundamentals & Bounding Volumes
-13	AABB Collision Detection
-14	OBB Collision Detection
-15	Separating Axis Theorem (SAT)
-16	Circular Collision Detection
-17	Collision Resolution & Penetration Correction
-18	Collision Response
-19	Momentum & Impulse
-20	Bouncing & Repeated Collisions
-
-Phase 3 — Animation (Chapters 21–30)
-Chapter	Topic
-21	Animation Objects & Animation Systems
-22	Vertex Animation
-23	Transform Animation
-24	Color & Alpha Animation
-25	Texture Scrolling
-26	Sprite-Sheet Animation
-27	Animation Timing & Sequencing
-28	Physics-Driven Animation
-29	Sprite Animation States
-30	Combined Animation Systems
-
-Phase 4 — Game Development (Chapters 31–40)
-Chapter	Topic
-31	Game Objects & Game Systems
-32	Game Scene & Object Management
-33	Input & Player Controls
-34	Player Movement & Interaction
-35	Game Physics Integration
-36	Game Collision Integration
-37	Character & Sprite Animation
-38	Game Rules, Objectives & Scoring
-39	Game States & Game Flow
-40	Complete WebGL Game
+Part B — Collision (Chapters 21–30)
+Chapter	Title
+21	Collision Fundamentals
+22	Bounding Volumes & AABB
+23	Rectangle & Circle Collision Detection
+24	Collision Detection Between Multiple Objects
+25	Collision Debug Visualization
+26	Collision Response
+27	Elastic & Inelastic Collisions
+28	Collision Resolution & Separation
+29	Triggers & Collision Events
+30	Building a Collision System
+Part C — Animation (Chapters 31–40)
+Chapter	Title
+31	Animation Fundamentals & Time
+32	Transform Animation
+33	Linear & Easing Interpolation
+34	Color & Vertex Animation
+35	Texture & Sprite Animation
+36	Animation Systems & Timelines
+37	State-Based Animation
+38	Skeletal & Hierarchical Animation
+39	Physics-Based Animation
+40	Building an Animation System
+2. WebGL Game Development — 20 Chapters
+Part D — Game Development
+Chapter	Title
+01	Game Development Fundamentals
+02	Game Loop & Game Architecture
+03	Game Objects & Entity Management
+04	Player Input & Controls
+05	Player Movement & Physics
+06	Camera & World Management
+07	Level Design & World Building
+08	Collision & Interaction Systems
+09	Player Actions & Combat
+10	Health, Damage & Lives
+11	Enemy AI & Behavior
+12	Game States & State Machines
+13	Collectibles & Power-Ups
+14	Scoring & Progression
+15	UI & HUD Systems
+16	Audio & Sound Effects
+17	Game Effects & Feedback
+18	Game Optimization & Performance
+19	Game Polish & Integration
+20	Building a Complete 2D Game
