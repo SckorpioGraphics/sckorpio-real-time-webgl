@@ -240,15 +240,15 @@ Part A — Physics & Motion (Chapters 1–20)
 Chapters 1–3 completed
 Chapter	Title
 01	Physics Objects/Systems                 : SckorpioMascot    : TitleBanner
-02	Linear Motion                           : Airplane          : Clouds
-03	Accelerated Motion                      : Car               : Roads
-04	Gravity Motion                          : Rocket            : SpaceCenter
-05	Projectile Motion                       : Tank              : Border
-06	Rotational Motion                       : Helicopter        : BattleField
-07	Circular Motion                         : Race Car          : CircularTrack
-08	Periodic Motion                         : Helicopter        : 
+02	Linear Motion                           : Airplane          : Clouds TopView
+03	Accelerated Motion                      : Car               : RaceTrack TopView
+04	Gravity Motion                          : Rocket            : SpaceCenter Launch
+05	Projectile Motion                       : Tank              : Border SideView
+06	Circular Motion                         : Boat              : OceanField Topview
+07	Rotational Motion                       : Helicopter        : BattleField TopView         
+08	Rolling Motion                          : Motorbike         : RaceTrack SideView
 09	Harmonic Motion                         : ??                : 
-10	Relative Motion                         : Train             : BikeonTrain
+10	Relative Motion                         : Bike on Train     : Train SideView
 
 11	Forces & Newton's Laws                  : SckorpioMascot
 12	Equilibrium & Free-Body Diagrams        : 
